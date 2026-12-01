@@ -67,6 +67,25 @@ public class VmTests
         Assert.Equal([expected], stack);
     }
 
+    public static TheoryData<OpCodes, int, int, int> BinaryOpOverflowCases() => new()
+    {
+        { OpCodes.Add, int.MaxValue, 1, int.MinValue },
+        { OpCodes.Sub, int.MinValue, 1, int.MaxValue },
+        { OpCodes.Mul, int.MaxValue, 2, -2 },
+    };
+
+    [Theory]
+    [MemberData(nameof(BinaryOpOverflowCases))]
+    public void Run_ArithmeticOperation_WrapsAroundCorrect(OpCodes op, int a, int b, int expected)
+    {
+        IReadOnlyList<int> stack = RunStack(
+            "",
+            new Instruction(Push, a),
+            new Instruction(Push, b),
+            new Instruction(op));
+        Assert.Equal([expected], stack);
+    }
+
     public static TheoryData<int, int> NegFlipSignCases() => new() { { -5, 5 }, { 5, -5 }, };
 
     [Theory]
@@ -78,6 +97,16 @@ public class VmTests
             new Instruction(Push, a),
             new Instruction(Neg));
         Assert.Equal([expected], stack);
+    }
+
+    [Fact]
+    public void Run_NegInstruction_WrapsAroundCorrect()
+    {
+        IReadOnlyList<int> stack = RunStack(
+            "",
+            new Instruction(Push, int.MinValue),
+            new Instruction(Neg));
+        Assert.Equal([int.MinValue], stack);
     }
 
     [Fact]
@@ -95,6 +124,28 @@ public class VmTests
             new(Push, 10),
             new Instruction(Push, 0),
             new Instruction(Mod));
+
+    [Fact]
+    public void Run_DivisionByMinusOne_ThrowsOverflowException()
+    {
+        Assert.Throws<OverflowException>(() =>
+            RunStack(
+                "",
+                new Instruction(Push, int.MinValue),
+                new Instruction(Push, -1),
+                new Instruction(OpCodes.Div)));
+    }
+
+    [Fact]
+    public void Run_ModuloByMinusOne_ThrowsOverflowException()
+    {
+        Assert.Throws<OverflowException>(() =>
+            RunStack(
+                "",
+                new Instruction(Push, int.MinValue),
+                new Instruction(Push, -1),
+                new Instruction(OpCodes.Mod)));
+    }
 
     [Fact]
     public void Run_ArithmeticExpression_LeavesResultOnStack()
@@ -278,7 +329,7 @@ public class VmTests
 
     public static TheoryData<int, string> ReadBorderCases() => new()
     {
-        { 42, "42" }, { -2147483648, "-2147483648" }, { 1, "\n\t 1" }, { 2147483647, "2147483647" },
+        { 42, "42" }, { int.MinValue, "-2147483648" }, { 1, "\n\t 1" }, { int.MaxValue, "2147483647" },
     };
 
     [Theory]

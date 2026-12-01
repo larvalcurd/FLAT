@@ -17,9 +17,16 @@
 - [x] Mod: 10 mod 3 = 1
 - [x] Neg: смена знака 5 → -5
 - [x] Neg от отрицательного: -5 → 5
-- [x] Div на ноль — VmException
-- [x] Mod на ноль — VmException
+- [x] Div на ноль - VmException
+- [x] Mod на ноль - VmException
 - [x] Сложное выражение (10 + 5) * 2 - 10 / 5 = 28
+* #### Проверка на переполнения для арифметических операций
+- [x] Add: MAXINT + 1 = MININT 
+- [x] Sub: MININT - 1 = MAXINT
+- [x] Mul: MAXINT * 2 = -2
+- [x] Neg: MININT = MININT
+- [x] Div: MININT / -1 - OverflowException
+- [x] Mod: Minint mod -1 - OverflowException
 ### 17. Сравнения
 - [x] Eq: 5 = 5 → 1, 5 = 6 → 0
 - [x] Ne: 5 <> 6 → 1, 5 <> 5 → 0
@@ -71,7 +78,7 @@
 - [x] Read, затем Readln - Readln дочитывает остаток текущей строки
 - [x] Readln на EOF после числа - нормальное завершение
 - [x] Повторный Read после EOF - VmException
-### 23. Интеграционные сценарии
+### 24. Интеграционные сценарии
 - [x] Пустой конструктор ВМ использует Console. In и Console. Out
 - [x] Read + Writeln - эхо ввода
 - [x] Read + Add + Writeln - калькулятор суммы двух чисел из ввода
