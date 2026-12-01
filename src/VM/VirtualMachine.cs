@@ -26,6 +26,11 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
     private readonly Stack<int> _stack = new();
 
     /// <summary>
+    /// Хранилище переменных
+    /// </summary>
+    private readonly VariablesTable _table = new();
+
+    /// <summary>
     /// Указатель на инструкцию, что выполняется в данный момент
     /// </summary>
     private int _ip;
@@ -191,6 +196,31 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
             case OpCodes.Writeln:
                 {
                     _output.WriteLine(Pop());
+                    break;
+                }
+
+            case OpCodes.DefineVar:
+                {
+                    break;
+                }
+
+            case OpCodes.StoreVar:
+                {
+                    break;
+                }
+
+            case OpCodes.LoadVar:
+                {
+                    break;
+                }
+
+            case OpCodes.PushVars:
+                {
+                    break;
+                }
+
+            case OpCodes.PopVars:
+                {
                     break;
                 }
 
