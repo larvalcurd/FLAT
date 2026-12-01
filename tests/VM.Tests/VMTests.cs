@@ -76,7 +76,7 @@ public class VmTests
 
     [Theory]
     [MemberData(nameof(BinaryOpWrapAroundCases))]
-    public void Run_ArithmeticOperation_WrapsAroundCorrect(OpCodes op, int a, int b, int expected)
+    public void Run_ArithmeticOperation_WrapsAround(OpCodes op, int a, int b, int expected)
     {
         IReadOnlyList<int> stack = RunStack(
             "",
@@ -100,7 +100,7 @@ public class VmTests
     }
 
     [Fact]
-    public void Run_NegInstruction_WrapsAroundCorrect()
+    public void Run_NegInstruction_WrapsAround()
     {
         IReadOnlyList<int> stack = RunStack(
             "",
