@@ -8,5 +8,6 @@
   <Folder Name="/tests/">
     <Project Path="tests/Lexer.Tests/Lexer.Tests.csproj" />
     <Project Path="tests/MicroPascal.Tests/MicroPascal.Tests.csproj" />
+    <Project Path="tests/VM.Tests/VM.Tests.csproj" />
   </Folder>
 </Solution>
