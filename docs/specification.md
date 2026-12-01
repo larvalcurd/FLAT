@@ -265,35 +265,46 @@ MicroPascal поддерживает два вида комментариев: �
 
 ## 3.1. Нотация
 
-Грамматика записана в EBNF. `{ a }` означает ноль или более повторений `a`, `[ a ]` означает необязательное `a`, `"x"` обозначает терминал. Конкатенация записывается пробелом. `::=` — определение правила, `|` — альтернатива.
+Грамматика записана в ISO EBNF (ISO/IEC 14977):
+
+| Запись | Значение |
+|---|---|
+| `=` | определение правила |
+| `,` | конкатенация |
+| `\|` | альтернатива |
+| `;` | конец правила |
+| `{ a }` | ноль или более повторений `a` |
+| `[ a ]` | необязательное `a` |
+| `( a )` | группировка |
+| `"x"` | терминал |
 
 `identifier` и `integer-literal` — лексемы из разделов 2.2 и 2.4, в грамматике они используются как терминалы.
 
 ## 3.2. Грамматика
 
 ```ebnf
-program          ::= "program" identifier ";" block "."
-block            ::= "begin" instruction-list "end"
-instruction-list ::= { instruction ";" }
-instruction      ::= write-stmt | writeln-stmt
-write-stmt       ::= "write" "(" expression ")"
-writeln-stmt     ::= "writeln" "(" expression ")"
+program          = "program", identifier, ";", block, "." ;
+block            = "begin", instruction-list, "end" ;
+instruction-list = { instruction, ";" } ;
+instruction      = write-stmt | writeln-stmt ;
+write-stmt       = "write", "(", expression, ")" ;
+writeln-stmt     = "writeln", "(", expression, ")" ;
 
-expression       ::= simple-expr [ relop simple-expr ]
-simple-expr      ::= term { ( "+" | "-" | "or" ) term }
-term             ::= factor { ( "*" | "div" | "mod" | "and" ) factor }
-factor           ::= ( "-" | "not" ) factor | primary
+expression       = simple-expr, [ relop, simple-expr ] ;
+simple-expr      = term, { ( "+" | "-" | "or" ), term } ;
+term             = factor, { ( "*" | "div" | "mod" | "and" ), factor } ;
+factor           = ( "-" | "not" ), factor | primary ;
 
-primary          ::= integer-literal
-                   | "read" "(" ")"
-                   | "readln" "(" ")"
-                   | function-call
-                   | "(" expression ")"
+primary          = integer-literal
+                 | "read", "(", ")"
+                 | "readln", "(", ")"
+                 | function-call
+                 | "(", expression, ")" ;
 
-function-call    ::= identifier "(" expression-list ")"
-expression-list  ::= expression { "," expression }
+function-call    = identifier, "(", expression-list, ")" ;
+expression-list  = expression, { ",", expression } ;
 
-relop            ::= "=" | "<>" | "<" | "<=" | ">" | ">="
+relop            = "=" | "<>" | "<" | "<=" | ">" | ">=" ;
 ```
 
 ## 3.3. Приоритеты и ассоциативность операторов
