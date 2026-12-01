@@ -29,4 +29,9 @@ public enum OpCodes
     Readln,
     Write,
     Writeln,
+    DefineVar,
+    StoreVar,
+    LoadVar,
+    PushVars,
+    PopVars,
 }
