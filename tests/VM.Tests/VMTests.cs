@@ -67,7 +67,7 @@ public class VmTests
         Assert.Equal([expected], stack);
     }
 
-    public static TheoryData<OpCodes, int, int, int> BinaryOpOverflowCases() => new()
+    public static TheoryData<OpCodes, int, int, int> BinaryOpWrapAroundCases() => new()
     {
         { OpCodes.Add, int.MaxValue, 1, int.MinValue },
         { OpCodes.Sub, int.MinValue, 1, int.MaxValue },
@@ -75,7 +75,7 @@ public class VmTests
     };
 
     [Theory]
-    [MemberData(nameof(BinaryOpOverflowCases))]
+    [MemberData(nameof(BinaryOpWrapAroundCases))]
     public void Run_ArithmeticOperation_WrapsAroundCorrect(OpCodes op, int a, int b, int expected)
     {
         IReadOnlyList<int> stack = RunStack(
