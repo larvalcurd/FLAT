@@ -1,6 +1,4 @@
-﻿using Xunit;
-
-namespace Interpreter.IntegrationTests;
+﻿namespace Interpreter.IntegrationTests;
 
 public class InterpreterTests
 {

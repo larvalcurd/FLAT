@@ -1,17 +1,17 @@
 using Lexer;
 
+using Parsing;
+
 using VM;
 
-using Xunit;
-
-namespace Parsing.UnitTests;
+namespace Parser.Tests;
 
 public class ParserTests
 {
     [Fact]
     public void ParseProgram_EmptyBlock_ReturnsNoInstructions()
     {
-        Parser parser = new("program Test; begin end.");
+        Parsing.Parser parser = new("program Test; begin end.");
 
         Assert.Empty(parser.ParseProgram());
     }
@@ -19,7 +19,7 @@ public class ParserTests
     [Fact]
     public void ParseProgram_WriteAndWriteln_ReturnsInstructionsInOrder()
     {
-        Parser parser = new("program Test; begin write(3); writeln(((4))); end.");
+        Parsing.Parser parser = new("program Test; begin write(3); writeln(((4))); end.");
         Instruction[] expected =
         [
             new Instruction(OpCodes.Push, 3),
@@ -34,7 +34,7 @@ public class ParserTests
     [Fact]
     public void ParseProgram_MultiplicationChain_ReturnsInstructionsInOrder()
     {
-        Parser parser = new("program Test; begin writeln(2 * 3 * 4); end.");
+        Parsing.Parser parser = new("program Test; begin writeln(2 * 3 * 4); end.");
         Instruction[] expected =
         [
             new Instruction(OpCodes.Push, 2),
@@ -51,8 +51,8 @@ public class ParserTests
     [Fact]
     public void ParseProgram_PlusAndMultiplicationChain_ReturnsInstructionsInOrder()
     {
-        Parser firstOrderPlusParser = new("program Test; begin write(8 + 3 * 2); end.");
-        Parser secondOrderPlusParser = new("program Test; begin write(2 * 3 + 8); end.");
+        Parsing.Parser firstOrderPlusParser = new("program Test; begin write(8 + 3 * 2); end.");
+        Parsing.Parser secondOrderPlusParser = new("program Test; begin write(2 * 3 + 8); end.");
 
         Instruction[] firstOrderPlusExpected =
         [
@@ -97,7 +97,7 @@ public class ParserTests
     [MemberData(nameof(CorrectThrowingErrorCases))]
     public void ParseProgram_InvalidProgram_ReportsErrorPosition(string source, string message, int line, int column)
     {
-        Parser parser = new(source);
+        Parsing.Parser parser = new(source);
 
         ParserException error = Assert.Throws<ParserException>(parser.ParseProgram);
 
@@ -108,7 +108,7 @@ public class ParserTests
     [Fact]
     public void ParseProgram_UnaryMinusAndMultiplication_ReturnsInstructionsInOrder()
     {
-        Parser parser = new("program Test; begin writeln(-2 * 3); end.");
+        Parsing.Parser parser = new("program Test; begin writeln(-2 * 3); end.");
         Instruction[] expected =
         [
             new Instruction(OpCodes.Push, 2),
@@ -124,7 +124,7 @@ public class ParserTests
     [Fact]
     public void ParseProgram_FunctionCalls_EmitArgumentsBeforeCalls()
     {
-        Parser parser = new("program Test; begin writeln(max(read(), abs(-3))); end.");
+        Parsing.Parser parser = new("program Test; begin writeln(max(read(), abs(-3))); end.");
         Instruction[] expected =
         [
             new Instruction(OpCodes.Read),

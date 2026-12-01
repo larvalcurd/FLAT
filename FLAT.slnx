@@ -9,6 +9,7 @@
     <Project Path="tests/Interpreter.IntegrationTests/Interpreter.IntegrationTests.csproj" />
     <Project Path="tests/Lexer.Tests/Lexer.Tests.csproj" />
     <Project Path="tests/MicroPascal.Tests/MicroPascal.Tests.csproj" />
+    <Project Path="tests/Parser.Tests/Parser.Tests.csproj" />
     <Project Path="tests/VM.Tests/VM.Tests.csproj" />
   </Folder>
 </Solution>
