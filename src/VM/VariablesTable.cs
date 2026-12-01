@@ -14,11 +14,6 @@ public class VariablesTable
 
     public int GetVariable(string name)
     {
-        if (_variables.TryGetValue(name, out int value))
-        {
-            return value;
-        }
-
-        throw new Exception($"Variable {name} not found");
+        return _variables.TryGetValue(name, out int value) ? value : throw new Exception($"Variable {name} not found");
     }
 }
