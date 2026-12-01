@@ -1,8 +1,7 @@
 ﻿using Xunit;
 
-namespace Lexer.UnitTests;
+namespace Lexer.Tests;
 
-// TODO: посоветоваться, касаемо позиции каретки после переноса с одной строки на другую, то есть наличия пустых строк в конце файла.
 public class SourceScannerTests
 {
     [Fact]
