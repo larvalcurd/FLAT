@@ -1,6 +1,4 @@
-﻿using Xunit;
-
-namespace Lexer.Tests;
+﻿namespace Lexer.Tests;
 
 public class SourceScannerTests
 {

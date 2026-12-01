@@ -1,6 +1,4 @@
-﻿using Xunit;
-
-namespace VM.Tests;
+﻿namespace VM.Tests;
 
 using static VM.OpCodes;
 
