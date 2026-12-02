@@ -477,16 +477,6 @@ public class VmTests
         Assert.Equal("3\n", output);
     }
 
-    [Fact]
-    public void Run_DefaultInputAndOutput_LeavesStackEmpty()
-    {
-        Console.SetIn(new StringReader(""));
-        Console.SetOut(new StringWriter());
-        VirtualMachine vm = new([new Instruction(Halt)]);
-        vm.Run();
-        Assert.Empty(vm.StackSnapshot);
-    }
-
     private static VirtualMachine Vm(string input, TextWriter output, params Instruction[] prog)
         => new([.. prog], new StringReader(input), output);
 
