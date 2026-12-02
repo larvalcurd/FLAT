@@ -13,20 +13,24 @@
 - [x] Add: 2 + 3 = 5
 - [x] Sub: 10 - 3 = 7
 - [x] Mul: 6 * 7 = 42
-- [x] Div: 20 / 5 = 4
+- [x] Div: 20 div 5 = 4
+- [x] Div: -7 div 2 = -3
+- [x] Div: 7 div -2 = -3
 - [x] Mod: 10 mod 3 = 1
+- [x] Mod: -7 mod 2 = -1
+- [x] Mod: 7 mod -2 = 1
 - [x] Neg: смена знака 5 → -5
 - [x] Neg от отрицательного: -5 → 5
 - [x] Div на ноль - VmException
 - [x] Mod на ноль - VmException
-- [x] Сложное выражение (10 + 5) * 2 - 10 / 5 = 28
+- [x] Сложное выражение (10 + 5) * 2 - 10 div 5 = 28
 * #### Проверка на переполнения для арифметических операций
-- [x] Add: MAXINT + 1 = MININT 
+- [x] Add: MAXINT + 1 = MININT
 - [x] Sub: MININT - 1 = MAXINT
 - [x] Mul: MAXINT * 2 = -2
-- [x] Neg: MININT = MININT
-- [x] Div: MININT / -1 - OverflowException
-- [x] Mod: Minint mod -1 - OverflowException
+- [x] Neg: -MININT = MININT
+- [x] Div: MININT div -1 - OverflowException
+- [x] Mod: MININT mod -1 - OverflowException
 ### 17. Сравнения
 - [x] Eq: 5 = 5 → 1, 5 = 6 → 0
 - [x] Ne: 5 <> 6 → 1, 5 <> 5 → 0

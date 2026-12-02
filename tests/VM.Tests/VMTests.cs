@@ -52,7 +52,11 @@ public class VmTests
         { OpCodes.Sub, 10, 3, 7 },
         { OpCodes.Mul, 6, 7, 42 },
         { OpCodes.Div, 20, 5, 4 },
+        { OpCodes.Div, -7, 2, -3 },
+        { OpCodes.Div, 7, -2, -3 },
         { OpCodes.Mod, 10, 3, 1 },
+        { OpCodes.Mod, -7, 2, -1 },
+        { OpCodes.Mod, 7, -2, 1 },
     };
 
     [Theory]
