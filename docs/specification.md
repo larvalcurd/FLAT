@@ -265,43 +265,30 @@ MicroPascal поддерживает два вида комментариев: �
 
 ## 3.1. Нотация
 
-Грамматика записана в ISO EBNF (ISO/IEC 14977):
-
-| Запись | Значение |
-|---|---|
-| `=` | определение правила |
-| `,` | конкатенация |
-| `\|` | альтернатива |
-| `;` | конец правила |
-| `{ a }` | ноль или более повторений `a` |
-| `[ a ]` | необязательное `a` |
-| `( a )` | группировка |
-| `"x"` | терминал |
-
-`identifier` и `integer-literal` — лексемы из разделов 2.2 и 2.4, в грамматике они используются как терминалы.
+Грамматика записана в нотации ISO EBNF (ISO/IEC 14977:1996). `identifier` и `integer_literal` — лексемы из разделов 2.2 и 2.4, в грамматике они используются как терминалы.
 
 ## 3.2. Грамматика
 
 ```ebnf
 program          = "program", identifier, ";", block, "." ;
-block            = "begin", instruction-list, "end" ;
-instruction-list = { instruction, ";" } ;
-instruction      = write-stmt | writeln-stmt ;
-write-stmt       = "write", "(", expression, ")" ;
-writeln-stmt     = "writeln", "(", expression, ")" ;
+block            = "begin", instruction_list, "end" ;
+instruction_list = { instruction, ";" } ;
+instruction      = write_stmt | writeln_stmt ;
+write_stmt       = "write", "(", expression, ")" ;
+writeln_stmt     = "writeln", "(", expression, ")" ;
 
-expression       = simple-expr, [ relop, simple-expr ] ;
+expression       = simple_expr, [ relop, simple_expr ] ;
 simple-expr      = term, { ( "+" | "-" | "or" ), term } ;
 term             = factor, { ( "*" | "div" | "mod" | "and" ), factor } ;
 factor           = ( "-" | "not" ), factor | primary ;
 
-primary          = integer-literal
+primary          = integer_literal
                  | "read", "(", ")"
                  | "readln", "(", ")"
-                 | function-call
+                 | function_call
                  | "(", expression, ")" ;
 
-function-call    = identifier, "(", expression-list, ")" ;
+function_call    = identifier, "(", expression_list, ")" ;
 expression-list  = expression, { ",", expression } ;
 
 relop            = "=" | "<>" | "<" | "<=" | ">" | ">=" ;
