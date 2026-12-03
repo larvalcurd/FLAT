@@ -20,7 +20,17 @@ public class Instruction
         Operand = value;
     }
 
+    public object? Operand { get; }
+
     public OpCodes Operation { get; }
 
-    public object? Operand { get; }
+    public int GetOperandAsInt()
+    {
+        return (int)(Operand ?? throw new InvalidOperationException());
+    }
+
+    public string GetOperandAsString()
+    {
+        return (string)(Operand ?? throw new InvalidOperationException());
+    }
 }

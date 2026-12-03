@@ -245,7 +245,7 @@ public class VmTests
         Assert.Equal("1\n", Run(
             "",
             new Instruction(Push, 1),
-            new Instruction(Operation: Writeln)));
+            new Instruction(Writeln)));
     }
 
     [Fact]
@@ -254,7 +254,7 @@ public class VmTests
         Assert.Equal("-1\n", Run(
             "",
             new Instruction(Push, -1),
-            new Instruction(Operation: Writeln)));
+            new Instruction(Writeln)));
     }
 
     [Fact]
@@ -263,8 +263,8 @@ public class VmTests
         Assert.Equal("1\n2\n", Run(
             "",
             new Instruction(Push, 1),
-            new Instruction(Operation: Writeln),
-            new Instruction(Operation: Push, 2),
+            new Instruction(Writeln),
+            new Instruction(Push, 2),
             new Instruction(Writeln)));
     }
 

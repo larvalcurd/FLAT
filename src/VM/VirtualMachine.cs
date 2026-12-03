@@ -63,7 +63,7 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
 
             case OpCodes.Push:
                 {
-                    _stack.Push(instruction.Operand ?? throw new VmException("Operand is null"));
+                    _stack.Push(instruction.GetOperandAsInt()); // ?? throw new VmException("Operand is null"));
                     break;
                 }
 
