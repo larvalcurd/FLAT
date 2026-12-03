@@ -8,12 +8,12 @@ public class VariablesTable
     {
         if (_variables.TryAdd(variableName, value))
         {
-            throw new Exception($"Variable {variableName} already defined");
+            throw new VmException($"Variable {variableName} already defined");
         }
     }
 
     public int GetVariable(string name)
     {
-        return _variables.TryGetValue(name, out int value) ? value : throw new Exception($"Variable {name} not found");
+        return _variables.TryGetValue(name, out int value) ? value : throw new VmException($"Variable {name} not found");
     }
 }

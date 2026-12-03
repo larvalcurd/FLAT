@@ -26,11 +26,11 @@ public class Instruction
 
     public int GetOperandAsInt()
     {
-        return (int)(Operand ?? throw new InvalidOperationException());
+        return (int)(Operand ?? throw new VmException("The operand cannot be cast like integer"));
     }
 
     public string GetOperandAsString()
     {
-        return (string)(Operand ?? throw new InvalidOperationException());
+        return (string)(Operand ?? throw new VmException("The operand cannot be cast like string"));
     }
 }
