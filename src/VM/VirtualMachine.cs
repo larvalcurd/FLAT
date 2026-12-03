@@ -21,7 +21,7 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
     private readonly OutputWriter _output = new(output ?? Console.Out);
 
     /// <summary>
-    /// Стэк для вычислений
+    /// Стек для вычислений
     /// </summary>
     private readonly Stack<int> _stack = new();
 
@@ -201,6 +201,7 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
 
             case OpCodes.DefineVar:
                 {
+                    _table.DefineVariable(instruction.GetOperandAsString(), Pop());
                     break;
                 }
 
