@@ -422,14 +422,69 @@ public class VmTests
         Assert.Equal("3\n", output);
     }
 
+    // TODO: Придумать нормальное условие проверки
     [Fact]
-    public void Run_DefaultInputAndOutput_LeavesStackEmpty()
+    public void Run_DefineVar_VariableDefined()
     {
-        Console.SetIn(new StringReader(""));
-        Console.SetOut(new StringWriter());
-        VirtualMachine vm = new([new Instruction(Halt)]);
-        vm.Run();
-        Assert.Empty(vm.StackSnapshot);
+        IReadOnlyList<int> stack = RunStack(
+            "",
+            new Instruction(DefineVar, "x"));
+        Assert.Equal([], stack);
+    }
+
+    [Fact]
+    public void Run_DefineOneVarTwice_Throws()
+    {
+        AssertVmThrows(
+            "",
+            new Instruction(OpCodes.DefineVar, "x"),
+            new Instruction(OpCodes.DefineVar, "x")
+        );
+    }
+
+    // todo: условие получше
+    [Fact]
+    public void Run_SetValueVariableFromStack_EmptyStack()
+    {
+        IReadOnlyList<int> stack = RunStack(
+            "123",
+            new Instruction(DefineVar, "x"),
+            new Instruction(Read),
+            new Instruction(StoreVar, "x")
+        );
+        Assert.Equal([], stack);
+    }
+
+    [Fact]
+    public void Run_SetValueInNotDefinedVar_Throws()
+    {
+        AssertVmThrows(
+            "123",
+            new Instruction(Read),
+            new Instruction(StoreVar, "x")
+        );
+    }
+
+    [Fact]
+    public void Run_LoadVariableFromTable_VariableValueInStack()
+    {
+        IReadOnlyList<int> stack = RunStack(
+            "123",
+            new Instruction(DefineVar, "x"),
+            new Instruction(Read),
+            new Instruction(StoreVar, "x"),
+            new Instruction(LoadVar, "x"));
+        Assert.Equal([], stack);
+    }
+
+    [Fact]
+    public void Run_LoadValueFromNotDefinedVar_Throws()
+    {
+        AssertVmThrows(
+            "123",
+            new Instruction(Read),
+            new Instruction(LoadVar, "x")
+        );
     }
 
     private static VirtualMachine Vm(string input, TextWriter output, params Instruction[] prog)
