@@ -177,26 +177,84 @@ public class VmTests
         Assert.Equal([expected], stack);
     }
 
-    public static TheoryData<OpCodes, int, int, int> MinMaxCases() => new()
+    // Todo: оставить ли тесты на бинарный вариант операции?
+    public static TheoryData<OpCodes, int, int, int, int> MinMaxBinaryCases() => new()
     {
-        { Min, 2, 1, 1 },
-        { Min, -2, -1, -2 },
-        { Min, -1, 1, -1 },
-        { Max, 2, 1, 2 },
-        { Max, -2, -1, -1 },
-        { Max, -1, 1, 1 },
+        { Min, 2, 1, 1, 2 },
+        { Min, -2, -1, -2, 2 },
+        { Min, -1, 1, -1, 2 },
+        { Max, 2, 1, 2, 2 },
+        { Max, -2, -1, -1, 2 },
+        { Max, -1, 1, 1, 2 },
     };
 
     [Theory]
-    [MemberData(nameof(MinMaxCases))]
-    public void Run_MinOrMax_PushesSelectedValue(OpCodes op, int a, int b, int expected)
+    [MemberData(nameof(MinMaxBinaryCases))]
+    public void Run_MinOrMaxBinary_PushesSelectedValue(OpCodes op, int a, int b, int expected, int count)
     {
         IReadOnlyList<int> stack = RunStack(
             "",
             new Instruction(Push, a),
             new Instruction(Push, b),
-            new Instruction(op));
+            new Instruction(op, count));
         Assert.Equal([expected], stack);
+    }
+
+    // Todo: оставить ли тесты на бинарный вариант операции?
+    public static TheoryData<OpCodes, int, int, int, int, int, int> MinMaxArbitraryCases() => new()
+    {
+        { Min, 2, 4, 8, 16, 4, 2 },
+        { Min, -2, -4, -8, -16, 4, -16 },
+        { Min, -2, 4, -8, 16, 4, -8 },
+        { Max, 2, 4, 8, 16, 4, 16 },
+        { Max, -2, -4, -8, -16, 4, -2 },
+        { Max, 2, -4, 8, -16, 4, 8 },
+    };
+
+    [Theory]
+    [MemberData(nameof(MinMaxArbitraryCases))]
+    public void Run_MinOrMaxArbitrary_PushesSelectedValue(OpCodes op, int a, int b, int c, int d, int count, int expected)
+    {
+        IReadOnlyList<int> stack = RunStack(
+            "",
+            new Instruction(Push, a),
+            new Instruction(Push, b),
+            new Instruction(Push, c),
+            new Instruction(Push, d),
+            new Instruction(op, count));
+        Assert.Equal([expected], stack);
+    }
+
+    public static TheoryData<OpCodes, int, int> MinMaxWithLessThanTwoArgsCases() => new()
+    {
+        { Min, 2, 1 },
+        { Max, 2, 1 },
+    };
+
+    [Theory]
+    [MemberData(nameof(MinMaxWithLessThanTwoArgsCases))]
+    public void Run_MinOrMaxLessThanTwoArgs_Throws(OpCodes op, int a, int count)
+    {
+        AssertVmThrows(
+            "",
+            new Instruction(Push, a),
+            new Instruction(op, count));
+    }
+
+    public static TheoryData<OpCodes, int, int> MinMaxInvalidCountOfArgsCases() => new()
+    {
+        { Min, 2, 2 },
+        { Max, 2, 2 },
+    };
+
+    [Theory]
+    [MemberData(nameof(MinMaxInvalidCountOfArgsCases))]
+    public void Run_MinMaxInvalidCountOfArgs_Throws(OpCodes op, int a, int count)
+    {
+        AssertVmThrows(
+            "",
+            new Instruction(Push, a),
+            new Instruction(op, count));
     }
 
     public static TheoryData<int, int> AbsCases() => new() { { 1, 1 }, { -1, 1 }, { 0, 0 }, };

@@ -1,4 +1,6 @@
-﻿namespace VM;
+﻿using System.Reflection.Emit;
+
+namespace VM;
 
 /// <summary>
 /// Стековая виртуальная машина для MicroPascal.
@@ -165,13 +167,13 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
 
             case OpCodes.Min:
                 {
-                    Binary(Math.Min);
+                    Arbitrary(Math.Min, instruction.GetOperandAsInt());
                     break;
                 }
 
             case OpCodes.Max:
                 {
-                    Binary(Math.Max);
+                    Arbitrary(Math.Max, instruction.GetOperandAsInt());
                     break;
                 }
 
@@ -244,6 +246,23 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
         int b = Pop();
         int a = Pop();
         _stack.Push(op(a, b));
+    }
+
+    private void Arbitrary(Func<int, int, int> op, int count = 2)
+    {
+        if (count < 2)
+        {
+            throw new VmException("Operation with arbitrary count of arguments requires at least 2 argument");
+        }
+
+        int result = Pop();
+
+        for (int i = 1; i < count; i++)
+        {
+            result = op(result, Pop());
+        }
+
+        _stack.Push(result);
     }
 
     /// <summary>
