@@ -28,7 +28,7 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
     /// <summary>
     /// Хранилище переменных
     /// </summary>
-    private readonly VariablesTable _table = new();
+    private readonly VariablesTable _variables = new();
 
     /// <summary>
     /// Указатель на инструкцию, что выполняется в данный момент
@@ -201,17 +201,22 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
 
             case OpCodes.DefineVar:
                 {
-                    _table.DefineVariable(instruction.GetOperandAsString(), Pop());
+                    _variables.DefineVariable(instruction.GetOperandAsString(), 0);
                     break;
                 }
 
             case OpCodes.StoreVar:
                 {
+                    string varName = instruction.GetOperandAsString();
+                    _variables.AssignVariable(varName, Pop());
                     break;
                 }
 
             case OpCodes.LoadVar:
                 {
+                    string varName = instruction.GetOperandAsString();
+                    int value = _variables!.GetVariable(varName);
+                    _stack.Push(value);
                     break;
                 }
 
