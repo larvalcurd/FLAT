@@ -32,6 +32,8 @@ public enum OpCodes
     DefineVar,
     StoreVar,
     LoadVar,
+    Call,
+    Return,
     PushVars,
     PopVars,
 }
