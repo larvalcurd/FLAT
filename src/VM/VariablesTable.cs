@@ -6,7 +6,7 @@ public class VariablesTable
 
     public void DefineVariable(string variableName, int value)
     {
-        if (_variables.TryAdd(variableName, value))
+        if (!_variables.TryAdd(variableName, value))
         {
             throw new VmException($"Variable {variableName} already defined");
         }
