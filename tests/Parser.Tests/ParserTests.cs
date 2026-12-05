@@ -48,34 +48,36 @@ public class ParserTests
         Assert.Equal(expected, parser.ParseProgram());
     }
 
-    [Fact]
-    public void ParseProgram_PlusAndMultiplicationChain_ReturnsInstructionsInOrder()
+    public static TheoryData<string, Instruction[]> PlusAndMultiplicationChainCases() => new()
     {
-        Parsing.Parser firstOrderPlusParser = new("program Test; begin write(8 + 3 * 2); end.");
-        Parsing.Parser secondOrderPlusParser = new("program Test; begin write(2 * 3 + 8); end.");
+        {
+            "program Test; begin write(8 + 3 * 2); end.", [
+                new Instruction(OpCodes.Push, 8),
+                new Instruction(OpCodes.Push, 3),
+                new Instruction(OpCodes.Push, 2),
+                new Instruction(OpCodes.Mul),
+                new Instruction(OpCodes.Add),
+                new Instruction(OpCodes.Write),
+            ]
+        },
+        {
+            "program Test; begin write(2 * 3 + 8); end.", [
+                new Instruction(OpCodes.Push, 2),
+                new Instruction(OpCodes.Push, 3),
+                new Instruction(OpCodes.Mul),
+                new Instruction(OpCodes.Push, 8),
+                new Instruction(OpCodes.Add),
+                new Instruction(OpCodes.Write),
+            ]
+        },
+    };
 
-        Instruction[] firstOrderPlusExpected =
-        [
-            new Instruction(OpCodes.Push, 8),
-            new Instruction(OpCodes.Push, 3),
-            new Instruction(OpCodes.Push, 2),
-            new Instruction(OpCodes.Mul),
-            new Instruction(OpCodes.Add),
-            new Instruction(OpCodes.Write),
-        ];
-
-        Instruction[] secondOrderPlusExpected =
-        [
-            new Instruction(OpCodes.Push, 2),
-            new Instruction(OpCodes.Push, 3),
-            new Instruction(OpCodes.Mul),
-            new Instruction(OpCodes.Push, 8),
-            new Instruction(OpCodes.Add),
-            new Instruction(OpCodes.Write),
-        ];
-
-        Assert.Equal(firstOrderPlusExpected, firstOrderPlusParser.ParseProgram());
-        Assert.Equal(secondOrderPlusExpected, secondOrderPlusParser.ParseProgram());
+    [Theory]
+    [MemberData(nameof(PlusAndMultiplicationChainCases))]
+    public void ParseProgram_PlusAndMultiplicationChain_ReturnsInstructionsInOrder(string source, Instruction[] expected)
+    {
+        Parsing.Parser parser = new(source);
+        Assert.Equal(expected, parser.ParseProgram());
     }
 
     public static TheoryData<string, string, int, int> CorrectThrowingErrorCases() => new()
@@ -131,7 +133,7 @@ public class ParserTests
             new Instruction(OpCodes.Push, 3),
             new Instruction(OpCodes.Neg),
             new Instruction(OpCodes.Abs),
-            new Instruction(OpCodes.Max),
+            new Instruction(OpCodes.Max, 2),
             new Instruction(OpCodes.Writeln),
         ];
 

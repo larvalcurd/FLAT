@@ -1,6 +1,6 @@
 ﻿namespace VM;
 
-public class Instruction
+public record Instruction
 {
     public Instruction(OpCodes code)
     {

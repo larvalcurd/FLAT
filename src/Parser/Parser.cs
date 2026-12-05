@@ -219,7 +219,9 @@ public class Parser
                 $"Function '{name.Value}' expects {expectedCount} argument(s), got {argumentCount}", name.Position);
         }
 
-        _instructions.Add(new Instruction(operation));
+        _instructions.Add(operation == OpCodes.Abs
+            ? new Instruction(operation)
+            : new Instruction(operation, argumentCount));
     }
 
     private int ParseExpressionList()
