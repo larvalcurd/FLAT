@@ -41,7 +41,12 @@ public class VariablesTable(VariablesTable? parent = null)
     /// <exception cref="VmException">Выбрасывается, если переменной не существует</exception>
     public int GetVariable(string name)
     {
-        return _variables.TryGetValue(name, out int value) ? value : throw new VmException($"Variable {name} not found");
+        if (_variables.TryGetValue(name, out int value))
+        {
+            return value;
+        }
+
+        return _parent?.GetVariable(name) ?? throw new VmException($"Variable {name} not found");
     }
 
     /// <summary>
@@ -50,11 +55,19 @@ public class VariablesTable(VariablesTable? parent = null)
     /// <exception cref="VmException">Выбрасывается, если переменной не существует</exception>
     public void AssignVariable(string variableName, int value)
     {
-        if (!_variables.ContainsKey(variableName))
+        if (TryAssignVariable(variableName, value))
         {
             throw new VmException($"Variable {variableName} does not exist");
         }
+    }
 
-        _variables[variableName] = value;
+    private bool TryAssignVariable(string variableName, int value)
+    {
+        if (_variables.TryAdd(variableName, value))
+        {
+            return true;
+        }
+
+        return _parent?.TryAssignVariable(variableName, value) ?? false;
     }
 }
