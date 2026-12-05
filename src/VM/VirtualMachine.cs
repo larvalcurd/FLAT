@@ -33,6 +33,11 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
     private VariablesTable? _variables = new();
 
     /// <summary>
+    /// Стек для хранения номеров инструкций, сохраненных перед вызовом незавершенных функций
+    /// </summary>
+    private Stack<ReturnContext> _returnStack = new();
+
+    /// <summary>
     /// Указатель на инструкцию, что выполняется в данный момент
     /// </summary>
     private int _ip;
@@ -222,6 +227,24 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
                     break;
                 }
 
+            case OpCodes.Call:
+                {
+                    _returnStack.Push(new ReturnContext(
+                        _ip,
+                        _variables
+                        ));
+                    _ip = instruction.GetOperandAsInt();
+                    break;
+                }
+
+            case OpCodes.Return:
+                {
+                    ReturnContext context = _returnStack.Pop();
+                    _ip = context.InstructionPointer;
+                    _variables = context.Vars;
+                    break;
+                }
+
             case OpCodes.PushVars:
                 {
                     int varTableDepth = instruction.GetOperandAsInt();
@@ -252,7 +275,13 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
         _stack.Push(op(a, b));
     }
 
-    private void Arbitrary(Func<int, int, int> op, int count = 2)
+    /// <summary>
+    /// Обертка для операций с произвольным количеством операндов
+    /// </summary>
+    /// <param name="op">Операция</param>
+    /// <param name="count">Количество операндов</param>
+    /// <exception cref="VmException">Выбрасывается, если в операции передано количество операндов меньше 2</exception>
+    private void Arbitrary(Func<int, int, int> op, int count)
     {
         if (count < 2)
         {
@@ -289,4 +318,8 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
     {
         return _stack.Count == 0 ? throw new VmException("Stack is empty") : _stack.Pop();
     }
+
+    private record struct ReturnContext(
+        int InstructionPointer,
+        VariablesTable? Vars);
 }
