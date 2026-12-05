@@ -625,6 +625,22 @@ public class VmTests
         );
     }
 
+    public static TheoryData<int> InvalidDepthCases() =>
+    [
+        -1,
+        2,
+    ];
+
+    [Theory]
+    [MemberData(nameof(InvalidDepthCases))]
+    public void Run_PushVarsWithInvalidDepth_Throws(int depth)
+    {
+        AssertVmThrows(
+            "",
+            new Instruction(PushVars, depth)
+        );
+    }
+
     private static VirtualMachine Vm(string input, TextWriter output, params Instruction[] prog)
         => new([.. prog], new StringReader(input), output);
 

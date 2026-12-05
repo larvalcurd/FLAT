@@ -2,11 +2,10 @@
 
 public class VariablesTable(VariablesTable? parent = null)
 {
-    private readonly VariablesTable? _parent = parent;
     private readonly Dictionary<string, int> _variables = [];
     private readonly int _depth = (parent?._depth ?? 0) + 1;
 
-    public VariablesTable? Parent => _parent;
+    public VariablesTable? Parent { get; } = parent;
 
     public VariablesTable GetAncestor(int depth)
     {
@@ -20,7 +19,7 @@ public class VariablesTable(VariablesTable? parent = null)
             throw new VmException($"No variables table on depth {depth}");
         }
 
-        return depth == _depth ? this : _parent!.GetAncestor(depth);
+        return depth == _depth ? this : Parent!.GetAncestor(depth);
     }
 
     /// <summary>
@@ -46,7 +45,7 @@ public class VariablesTable(VariablesTable? parent = null)
             return value;
         }
 
-        return _parent?.GetVariable(name) ?? throw new VmException($"Variable {name} not found");
+        return Parent?.GetVariable(name) ?? throw new VmException($"Variable {name} not found");
     }
 
     /// <summary>
@@ -65,7 +64,7 @@ public class VariablesTable(VariablesTable? parent = null)
     {
         if (!_variables.ContainsKey(variableName))
         {
-            return _parent?.TryAssignVariable(variableName, value) ?? false;
+            return Parent?.TryAssignVariable(variableName, value) ?? false;
         }
 
         _variables[variableName] = value;
