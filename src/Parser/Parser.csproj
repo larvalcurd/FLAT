@@ -6,7 +6,7 @@
         <RootNamespace>Parsing</RootNamespace>
     </PropertyGroup>
     <ItemGroup>
+        <ProjectReference Include="..\Ast\Ast.csproj"/>
         <ProjectReference Include="..\Lexer\Lexer.csproj"/>
-        <ProjectReference Include="..\VM\VM.csproj"/>
     </ItemGroup>
 </Project>

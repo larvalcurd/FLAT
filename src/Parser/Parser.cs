@@ -1,13 +1,14 @@
-using Lexer;
+using Ast;
+using Ast.Expressions;
+using Ast.Statements;
 
-using VM;
+using Lexer;
 
 namespace Parsing;
 
 public class Parser
 {
     private readonly Lexer.Lexer _lexer;
-    private readonly List<Instruction> _instructions = [];
     private Token _currentToken;
 
     public Parser(string source)
@@ -16,168 +17,179 @@ public class Parser
         _currentToken = _lexer.NextToken();
     }
 
-    public List<Instruction> ParseProgram()
+    public ProgramNode ParseProgram()
     {
-        Expect(TokenType.Program);
-        Expect(TokenType.Identifier);
+        Token program = Expect(TokenType.Program);
+        Token name = Expect(TokenType.Identifier);
         Expect(TokenType.Semicolon);
-        ParseBlock();
+        BlockStatement body = ParseBlock();
         Expect(TokenType.Dot);
         Expect(TokenType.Eof);
 
-        return _instructions;
+        return new ProgramNode(name.Value, body, program.Position);
     }
 
-    private void ParseBlock()
+    private BlockStatement ParseBlock()
     {
-        Expect(TokenType.Begin);
-        ParseInstructionList();
-        Expect(TokenType.End);
-    }
-
-    private void ParseInstructionList()
-    {
+        Token begin = Expect(TokenType.Begin);
+        List<Statement> statements = [];
         while (_currentToken.Type != TokenType.End && _currentToken.Type != TokenType.Eof)
         {
-            ParseInstruction();
+            statements.Add(ParseInstruction());
             Expect(TokenType.Semicolon);
         }
+
+        Expect(TokenType.End);
+        return new BlockStatement(statements, begin.Position);
     }
 
-    private void ParseInstruction()
+    private Statement ParseInstruction()
     {
-        switch (_currentToken.Type)
+        return _currentToken.Type switch
         {
-            case TokenType.Write:
-                ParseWrite(TokenType.Write, OpCodes.Write);
-                break;
-            case TokenType.Writeln:
-                ParseWrite(TokenType.Writeln, OpCodes.Writeln);
-                break;
-            default:
-                throw new ParserException(
-                    $"Expected Write or Writeln, input is: {_currentToken.Type}", _currentToken.Position);
-        }
+            TokenType.Write => ParseWrite(TokenType.Write, false),
+            TokenType.Writeln => ParseWrite(TokenType.Writeln, true),
+            _ => throw new ParserException(
+                $"Expected Write or Writeln, input is: {_currentToken.Type}", _currentToken.Position),
+        };
     }
 
-    private void ParseWrite(TokenType keyword, OpCodes operation)
+    private WriteStatement ParseWrite(TokenType keyword, bool appendNewLine)
     {
-        Expect(keyword);
+        Token token = Expect(keyword);
         Expect(TokenType.OpenParen);
-        ParseExpression();
+        Expression value = ParseExpression();
         Expect(TokenType.CloseParen);
-        _instructions.Add(new Instruction(operation));
+
+        return new WriteStatement(value, appendNewLine, token.Position);
     }
 
-    private void ParseExpression()
+    private Expression ParseExpression()
     {
-        ParseSimpleExpression();
-        OpCodes? operation = _currentToken.Type switch
+        Expression left = ParseSimpleExpression();
+        BinaryOperation? operation = _currentToken.Type switch
         {
-            TokenType.Equal => OpCodes.Eq,
-            TokenType.NotEqual => OpCodes.Ne,
-            TokenType.Less => OpCodes.Lt,
-            TokenType.LessOrEqual => OpCodes.Le,
-            TokenType.Greater => OpCodes.Gt,
-            TokenType.GreaterOrEqual => OpCodes.Ge,
+            TokenType.Equal => BinaryOperation.Equal,
+            TokenType.NotEqual => BinaryOperation.NotEqual,
+            TokenType.Less => BinaryOperation.LessThan,
+            TokenType.LessOrEqual => BinaryOperation.LessThanOrEqual,
+            TokenType.Greater => BinaryOperation.GreaterThan,
+            TokenType.GreaterOrEqual => BinaryOperation.GreaterThanOrEqual,
             _ => null,
         };
 
-        if (operation != null)
+        if (operation is null)
         {
-            Advance();
-            ParseSimpleExpression();
-            _instructions.Add(new Instruction(operation.Value));
+            return left;
         }
+
+        Token token = Advance();
+        Expression right = ParseSimpleExpression();
+        return new BinaryOperationExpression(
+            left,
+            operation.Value,
+            right,
+            token.Position
+        );
     }
 
-    private void ParseSimpleExpression()
+    private Expression ParseSimpleExpression()
     {
-        ParseTerm();
+        Expression left = ParseTerm();
         while (true)
         {
-            OpCodes? operation = _currentToken.Type switch
+            BinaryOperation? operation = _currentToken.Type switch
             {
-                TokenType.Plus => OpCodes.Add,
-                TokenType.Minus => OpCodes.Sub,
-                TokenType.Or => OpCodes.Or,
+                TokenType.Plus => BinaryOperation.Add,
+                TokenType.Minus => BinaryOperation.Subtract,
+                TokenType.Or => BinaryOperation.Or,
                 _ => null,
             };
 
-            if (operation == null)
+            if (operation is null)
             {
-                return;
+                return left;
             }
 
-            Advance();
-            ParseTerm();
-            _instructions.Add(new Instruction(operation.Value));
+            Token token = Advance();
+            Expression right = ParseTerm();
+            left = new BinaryOperationExpression(
+                left,
+                operation.Value,
+                right,
+                token.Position
+            );
         }
     }
 
-    private void ParseTerm()
+    private Expression ParseTerm()
     {
-        ParseFactor();
+        Expression left = ParseFactor();
         while (true)
         {
-            OpCodes? operation = _currentToken.Type switch
+            BinaryOperation? operation = _currentToken.Type switch
             {
-                TokenType.Multiply => OpCodes.Mul,
-                TokenType.Div => OpCodes.Div,
-                TokenType.Mod => OpCodes.Mod,
-                TokenType.And => OpCodes.And,
+                TokenType.Multiply => BinaryOperation.Multiply,
+                TokenType.Div => BinaryOperation.Divide,
+                TokenType.Mod => BinaryOperation.Modulo,
+                TokenType.And => BinaryOperation.And,
                 _ => null,
             };
 
-            if (operation == null)
+            if (operation is null)
             {
-                return;
+                return left;
             }
 
-            Advance();
-            ParseFactor();
-            _instructions.Add(new Instruction(operation.Value));
+            Token token = Advance();
+            Expression right = ParseFactor();
+            left = new BinaryOperationExpression(
+                left,
+                operation.Value,
+                right,
+                token.Position
+            );
         }
     }
 
-    private void ParseFactor()
+    private Expression ParseFactor()
     {
-        OpCodes? operation = _currentToken.Type switch
+        UnaryOperation? operation = _currentToken.Type switch
         {
-            TokenType.Minus => OpCodes.Neg,
-            TokenType.Not => OpCodes.Not,
+            TokenType.Minus => UnaryOperation.Negate,
+            TokenType.Not => UnaryOperation.Not,
             _ => null,
         };
 
-        if (operation == null)
+        if (operation is null)
         {
-            ParsePrimary();
-            return;
+            return ParsePrimary();
         }
 
-        Advance();
-        ParseFactor();
-        _instructions.Add(new Instruction(operation.Value));
+        Token token = Advance();
+        Expression operand = ParseFactor();
+        return new UnaryOperationExpression(
+            operation.Value,
+            operand,
+            token.Position
+        );
     }
 
-    private void ParsePrimary()
+    private Expression ParsePrimary()
     {
         switch (_currentToken.Type)
         {
             case TokenType.OpenParen:
                 Expect(TokenType.OpenParen);
-                ParseExpression();
+                Expression expression = ParseExpression();
                 Expect(TokenType.CloseParen);
-                return;
+                return expression;
             case TokenType.Read:
-                ParseRead(TokenType.Read, OpCodes.Read);
-                return;
+                return ParseRead(TokenType.Read);
             case TokenType.Readln:
-                ParseRead(TokenType.Readln, OpCodes.Readln);
-                return;
+                return ParseRead(TokenType.Readln);
             case TokenType.Identifier:
-                ParseFunctionCall();
-                return;
+                return ParseFunctionCall();
         }
 
         Token number = Expect(TokenType.IntegerLiteral);
@@ -186,56 +198,38 @@ public class Parser
             throw new ParserException("Integer is out of range", number.Position);
         }
 
-        _instructions.Add(new Instruction(OpCodes.Push, value));
+        return new LiteralExpression(value, number.Position);
     }
 
-    private void ParseRead(TokenType keyword, OpCodes operation)
+    private FunctionCallExpression ParseRead(TokenType keyword)
     {
-        Expect(keyword);
+        Token token = Expect(keyword);
         Expect(TokenType.OpenParen);
         Expect(TokenType.CloseParen);
-        _instructions.Add(new Instruction(operation));
+
+        return new FunctionCallExpression(token.Value, [], token.Position);
     }
 
-    private void ParseFunctionCall()
+    private FunctionCallExpression ParseFunctionCall()
     {
         Token name = Expect(TokenType.Identifier);
         Expect(TokenType.OpenParen);
-        int argumentCount = ParseExpressionList();
+        List<Expression> arguments = ParseExpressionList();
         Expect(TokenType.CloseParen);
 
-        OpCodes operation = name.Value switch
-        {
-            "abs" => OpCodes.Abs,
-            "min" => OpCodes.Min,
-            "max" => OpCodes.Max,
-            _ => throw new ParserException($"Unknown function '{name.Value}'", name.Position),
-        };
-
-        int expectedCount = operation == OpCodes.Abs ? 1 : 2;
-        if (argumentCount != expectedCount)
-        {
-            throw new ParserException(
-                $"Function '{name.Value}' expects {expectedCount} argument(s), got {argumentCount}", name.Position);
-        }
-
-        _instructions.Add(operation == OpCodes.Abs
-            ? new Instruction(operation)
-            : new Instruction(operation, argumentCount));
+        return new FunctionCallExpression(name.Value, arguments, name.Position);
     }
 
-    private int ParseExpressionList()
+    private List<Expression> ParseExpressionList()
     {
-        ParseExpression();
-        int count = 1;
+        List<Expression> arguments = [ParseExpression()];
         while (_currentToken.Type == TokenType.Comma)
         {
             Expect(TokenType.Comma);
-            ParseExpression();
-            count++;
+            arguments.Add(ParseExpression());
         }
 
-        return count;
+        return arguments;
     }
 
     private Token Expect(TokenType expected)

@@ -1,14 +1,17 @@
 <Solution>
-  <Folder Name="/src/">
-    <Project Path="src/Interpreter/Interpreter.csproj" />
-    <Project Path="src/Lexer/Lexer.csproj" />
-    <Project Path="src/Parser/Parser.csproj" />
-    <Project Path="src/VM/VM.csproj" />
-  </Folder>
-  <Folder Name="/tests/">
-    <Project Path="tests/Interpreter.IntegrationTests/Interpreter.IntegrationTests.csproj" />
-    <Project Path="tests/Lexer.Tests/Lexer.Tests.csproj" />
-    <Project Path="tests/Parser.Tests/Parser.Tests.csproj" />
-    <Project Path="tests/VM.Tests/VM.Tests.csproj" />
-  </Folder>
+    <Folder Name="/src/">
+        <Project Path="src/Ast/Ast.csproj"/>
+        <Project Path="src/Interpreter/Interpreter.csproj"/>
+        <Project Path="src/Lexer/Lexer.csproj"/>
+        <Project Path="src/Parser/Parser.csproj"/>
+        <Project Path="src/VM/VM.csproj"/>
+        <Project Path="src/VmCodegen/VmCodegen.csproj"/>
+    </Folder>
+    <Folder Name="/tests/">
+        <Project Path="tests/Ast.Tests/Ast.Tests.csproj"/>
+        <Project Path="tests/Interpreter.IntegrationTests/Interpreter.IntegrationTests.csproj"/>
+        <Project Path="tests/Lexer.Tests/Lexer.Tests.csproj"/>
+        <Project Path="tests/Parser.Tests/Parser.Tests.csproj"/>
+        <Project Path="tests/VM.Tests/VM.Tests.csproj"/>
+    </Folder>
 </Solution>

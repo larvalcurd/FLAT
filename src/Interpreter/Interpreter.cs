@@ -1,3 +1,7 @@
+using Ast;
+
+using CodeGeneration;
+
 using Lexer;
 
 using Parsing;
@@ -13,15 +17,28 @@ public static class Interpreter
         try
         {
             Parser parser = new(source);
-            List<Instruction> instructions = parser.ParseProgram();
+            ProgramNode program = parser.ParseProgram();
+
+            VmCodegen codegen = new();
+            List<Instruction> instructions = codegen.GenerateCode(program);
+
             VirtualMachine vm = new(instructions, input, output);
             vm.Run();
             return 0;
         }
-        catch (Exception error) when (error is LexerException or ParserException or VmException or OverflowException)
+        catch (Exception error) when (IsProgramError(error))
         {
             errors.WriteLine(error.Message);
             return 1;
         }
+    }
+
+    private static bool IsProgramError(Exception error)
+    {
+        return error is LexerException
+            or ParserException
+            or CodegenException
+            or VmException
+            or OverflowException;
     }
 }
