@@ -282,8 +282,7 @@ public class VmTests
 
     public static TheoryData<OpCodes, int, int> MinMaxWithLessThanTwoArgsCases() => new()
     {
-        { Min, 2, 1 },
-        { Max, 2, 1 },
+        { Min, 2, 1 }, { Max, 2, 1 },
     };
 
     [Theory]
@@ -298,8 +297,7 @@ public class VmTests
 
     public static TheoryData<OpCodes, int, int> MinMaxInvalidCountOfArgsCases() => new()
     {
-        { Min, 2, 2 },
-        { Max, 2, 2 },
+        { Min, 2, 2 }, { Max, 2, 2 },
     };
 
     [Theory]
@@ -597,6 +595,33 @@ public class VmTests
             "123",
             new Instruction(Read),
             new Instruction(LoadVar, "x")
+        );
+    }
+
+    [Fact]
+    public void Run_GetValueFromAncestorVarTable_AncestorVarValueInStack()
+    {
+        IReadOnlyList<int> stack = RunStack(
+            "123",
+            new Instruction(PushVars, 0),
+            new Instruction(DefineVar, "x"),
+            new Instruction(PushVars, 1),
+            new Instruction(Read),
+            new Instruction(StoreVar, "x"),
+            new Instruction(LoadVar, "x")
+        );
+        Assert.Equal([123], stack);
+    }
+
+    [Fact]
+    public void Run_GetValueFromNotDefinedAncestorVarTable_Throws()
+    {
+        AssertVmThrows(
+            "123",
+            new Instruction(PushVars, 0),
+            new Instruction(PushVars, 1),
+            new Instruction(Read),
+            new Instruction(StoreVar, "x")
         );
     }
 

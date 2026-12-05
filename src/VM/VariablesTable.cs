@@ -55,7 +55,7 @@ public class VariablesTable(VariablesTable? parent = null)
     /// <exception cref="VmException">Выбрасывается, если переменной не существует</exception>
     public void AssignVariable(string variableName, int value)
     {
-        if (TryAssignVariable(variableName, value))
+        if (!TryAssignVariable(variableName, value))
         {
             throw new VmException($"Variable {variableName} does not exist");
         }
@@ -63,11 +63,12 @@ public class VariablesTable(VariablesTable? parent = null)
 
     private bool TryAssignVariable(string variableName, int value)
     {
-        if (_variables.TryAdd(variableName, value))
+        if (!_variables.ContainsKey(variableName))
         {
-            return true;
+            return _parent?.TryAssignVariable(variableName, value) ?? false;
         }
 
-        return _parent?.TryAssignVariable(variableName, value) ?? false;
+        _variables[variableName] = value;
+        return true;
     }
 }
