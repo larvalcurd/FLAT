@@ -641,6 +641,15 @@ public class VmTests
         );
     }
 
+    [Fact]
+    public void Run_ReturnWithEmptyReturnStack_Throws()
+    {
+        AssertVmThrows(
+            "",
+            new Instruction(Return)
+        );
+    }
+
     private static VirtualMachine Vm(string input, TextWriter output, params Instruction[] prog)
         => new([.. prog], new StringReader(input), output);
 

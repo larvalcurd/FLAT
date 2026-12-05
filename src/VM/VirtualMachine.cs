@@ -239,6 +239,11 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
 
             case OpCodes.Return:
                 {
+                    if (_returnStack.Count == 0)
+                    {
+                        throw new VmException("Return stack is empty");
+                    }
+
                     ReturnContext context = _returnStack.Pop();
                     _ip = context.InstructionPointer;
                     _variables = context.Vars;
