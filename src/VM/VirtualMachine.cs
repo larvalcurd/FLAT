@@ -30,7 +30,7 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
     /// <summary>
     /// Хранилище переменных
     /// </summary>
-    private readonly VariablesTable _variables = new();
+    private VariablesTable? _variables = new();
 
     /// <summary>
     /// Указатель на инструкцию, что выполняется в данный момент
@@ -203,14 +203,14 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
 
             case OpCodes.DefineVar:
                 {
-                    _variables.DefineVariable(instruction.GetOperandAsString(), 0);
+                    _variables!.DefineVariable(instruction.GetOperandAsString(), 0);
                     break;
                 }
 
             case OpCodes.StoreVar:
                 {
                     string varName = instruction.GetOperandAsString();
-                    _variables.AssignVariable(varName, Pop());
+                    _variables!.AssignVariable(varName, Pop());
                     break;
                 }
 
@@ -224,11 +224,15 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
 
             case OpCodes.PushVars:
                 {
+                    int varTableDepth = instruction.GetOperandAsInt();
+                    VariablesTable? parent = (varTableDepth != 0) ? _variables!.GetAncestor(varTableDepth) : null;
+                    _variables = new VariablesTable(parent);
                     break;
                 }
 
             case OpCodes.PopVars:
                 {
+                    _variables = _variables!.Parent;
                     break;
                 }
 
