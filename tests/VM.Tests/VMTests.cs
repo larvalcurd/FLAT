@@ -651,7 +651,7 @@ public class VmTests
     }
 
     [Fact]
-    public void Run_DefineSameVarsInDifferentVarTables_StackContainsBothValues()
+    public void Run_UseSameNamedVarsInDifferentVarTables_StackContainsBothValues()
     {
         IReadOnlyList<int> stack = RunStack(
             "5 10",
@@ -664,23 +664,12 @@ public class VmTests
             new Instruction(Read),
             new Instruction(StoreVar, "x"),
             new Instruction(LoadVar, "x"),
+            new Instruction(Push, 4),
+            new Instruction(Add, 4),
             new Instruction(PopVars),
             new Instruction(LoadVar, "x")
         );
-        Assert.Equal([5, 10], stack);
-    }
-
-    // Todo: продумать название
-    [Fact]
-    public void Run_CallFunc_EndsCorrect()
-    {
-        IReadOnlyList<int> stack = RunStack(
-            "",
-            new Instruction(Call, 3),
-            new Instruction(Halt),
-            new Instruction(Return)
-        );
-        Assert.Equal([], stack);
+        Assert.Equal([5, 14], stack);
     }
 
     [Fact]
@@ -701,10 +690,77 @@ public class VmTests
             new Instruction(Read),
             new Instruction(Call, 4),
             new Instruction(Halt),
+            new Instruction(PushVars, 1),
             new Instruction(Add),
+            new Instruction(PopVars),
             new Instruction(Return)
         );
         Assert.Equal([10], stack);
+    }
+
+    [Fact]
+    public void Run_ModifyGlobalVarInsideFunction_ChangedAfterReturn()
+    {
+        IReadOnlyList<int> stack = RunStack(
+            "5",
+            new Instruction(DefineVar, "x"),
+            new Instruction(Read),
+            new Instruction(StoreVar, "x"),
+            new Instruction(Call, 6),
+            new Instruction(LoadVar, "x"),
+            new Instruction(Halt),
+            new Instruction(PushVars, 1),
+            new Instruction(Push, 2),
+            new Instruction(StoreVar, "x"),
+            new Instruction(PopVars),
+            new Instruction(Return)
+        );
+        Assert.Equal([2], stack);
+    }
+
+    [Fact]
+    public void Run_ChangeDescendantVariable_Throws()
+    {
+        AssertVmThrows(
+            "",
+            new Instruction(Call, 2),
+            new Instruction(LoadVar, "x"),
+            new Instruction(PushVars, 1),
+            new Instruction(DefineVar, "x"),
+            new Instruction(Push, 2),
+            new Instruction(StoreVar, "x"),
+            new Instruction(PopVars),
+            new Instruction(Return)
+        );
+    }
+
+    [Fact]
+    public void Run_CallInFuncAnotherOne_CompletesSuccessfully()
+    {
+        IReadOnlyList<int> stack = RunStack(
+            "",
+            new Instruction(Call, 2),
+            new Instruction(Halt),
+            new Instruction(PushVars, 1),
+            new Instruction(DefineVar, "x"),
+            new Instruction(Push, 1),
+            new Instruction(Push, 3),
+            new Instruction(Mul),
+            new Instruction(StoreVar, "x"),
+            new Instruction(Call, 12),
+            new Instruction(PopVars),
+            new Instruction(Return),
+            new Instruction(PushVars, 2),
+            new Instruction(Push, 2),
+            new Instruction(LoadVar, "x"),
+            new Instruction(DefineVar, "y"),
+            new Instruction(Add),
+            new Instruction(StoreVar, "y"),
+            new Instruction(LoadVar, "y"),
+            new Instruction(PopVars),
+            new Instruction(Return)
+        );
+        Assert.Equal([5], stack);
     }
 
     private static VirtualMachine Vm(string input, TextWriter output, params Instruction[] prog)
