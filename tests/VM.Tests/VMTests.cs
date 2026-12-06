@@ -642,6 +642,39 @@ public class VmTests
     }
 
     [Fact]
+    public void Run_DefineSameVarsInDifferentVarTables_StackContainsBothValues()
+    {
+        IReadOnlyList<int> stack = RunStack(
+            "5 5",
+            new Instruction(PushVars, 0),
+            new Instruction(DefineVar, "x"),
+            new Instruction(Read),
+            new Instruction(StoreVar, "x"),
+            new Instruction(PushVars, 1),
+            new Instruction(DefineVar, "x"),
+            new Instruction(Read),
+            new Instruction(StoreVar, "x"),
+            new Instruction(LoadVar, "x"),
+            new Instruction(PopVars),
+            new Instruction(LoadVar, "x")
+        );
+        Assert.Equal([5, 5], stack);
+    }
+
+    // Todo: продумать название
+    [Fact]
+    public void Run_CallFunc_EndsCorrect()
+    {
+        IReadOnlyList<int> stack = RunStack(
+            "",
+            new Instruction(Call, 3),
+            new Instruction(Halt),
+            new Instruction(Return)
+        );
+        Assert.Equal([], stack);
+    }
+
+    [Fact]
     public void Run_ReturnWithEmptyReturnStack_Throws()
     {
         AssertVmThrows(

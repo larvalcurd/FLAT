@@ -35,7 +35,7 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
     /// <summary>
     /// Стек для хранения номеров инструкций, сохраненных перед вызовом незавершенных функций
     /// </summary>
-    private Stack<ReturnContext> _returnStack = new();
+    private readonly Stack<ReturnContext> _returnStack = new();
 
     /// <summary>
     /// Указатель на инструкцию, что выполняется в данный момент
