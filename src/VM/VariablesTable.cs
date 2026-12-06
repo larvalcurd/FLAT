@@ -2,11 +2,10 @@
 
 public class VariablesTable(VariablesTable? parent = null)
 {
-    private readonly VariablesTable? _parent = parent;
     private readonly Dictionary<string, int> _variables = [];
     private readonly int _depth = (parent?._depth ?? 0) + 1;
 
-    public VariablesTable? Parent => _parent;
+    public VariablesTable? Parent { get; } = parent;
 
     public VariablesTable GetAncestor(int depth)
     {
@@ -20,7 +19,7 @@ public class VariablesTable(VariablesTable? parent = null)
             throw new VmException($"No variables table on depth {depth}");
         }
 
-        return depth == _depth ? this : _parent!.GetAncestor(depth);
+        return depth == _depth ? this : Parent!.GetAncestor(depth);
     }
 
     /// <summary>
@@ -41,7 +40,12 @@ public class VariablesTable(VariablesTable? parent = null)
     /// <exception cref="VmException">Выбрасывается, если переменной не существует</exception>
     public int GetVariable(string name)
     {
-        return _variables.TryGetValue(name, out int value) ? value : throw new VmException($"Variable {name} not found");
+        if (_variables.TryGetValue(name, out int value))
+        {
+            return value;
+        }
+
+        return Parent?.GetVariable(name) ?? throw new VmException($"Variable {name} not found");
     }
 
     /// <summary>
@@ -50,11 +54,20 @@ public class VariablesTable(VariablesTable? parent = null)
     /// <exception cref="VmException">Выбрасывается, если переменной не существует</exception>
     public void AssignVariable(string variableName, int value)
     {
-        if (!_variables.ContainsKey(variableName))
+        if (!TryAssignVariable(variableName, value))
         {
             throw new VmException($"Variable {variableName} does not exist");
         }
+    }
+
+    private bool TryAssignVariable(string variableName, int value)
+    {
+        if (!_variables.ContainsKey(variableName))
+        {
+            return Parent?.TryAssignVariable(variableName, value) ?? false;
+        }
 
         _variables[variableName] = value;
+        return true;
     }
 }
