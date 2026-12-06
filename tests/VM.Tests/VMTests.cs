@@ -642,10 +642,19 @@ public class VmTests
     }
 
     [Fact]
+    public void Run_PopVarsWithNoParents_Throws()
+    {
+        AssertVmThrows(
+            "",
+            new Instruction(PopVars)
+        );
+    }
+
+    [Fact]
     public void Run_DefineSameVarsInDifferentVarTables_StackContainsBothValues()
     {
         IReadOnlyList<int> stack = RunStack(
-            "5 5",
+            "5 10",
             new Instruction(PushVars, 0),
             new Instruction(DefineVar, "x"),
             new Instruction(Read),
@@ -658,7 +667,7 @@ public class VmTests
             new Instruction(PopVars),
             new Instruction(LoadVar, "x")
         );
-        Assert.Equal([5, 5], stack);
+        Assert.Equal([5, 10], stack);
     }
 
     // Todo: продумать название
@@ -681,6 +690,21 @@ public class VmTests
             "",
             new Instruction(Return)
         );
+    }
+
+    [Fact]
+    public void Run_CallSumFuncWithTwoParams_EndsCorrectWithValueOnStack()
+    {
+        IReadOnlyList<int> stack = RunStack(
+            "5 5",
+            new Instruction(Read),
+            new Instruction(Read),
+            new Instruction(Call, 4),
+            new Instruction(Halt),
+            new Instruction(Add),
+            new Instruction(Return)
+        );
+        Assert.Equal([10], stack);
     }
 
     private static VirtualMachine Vm(string input, TextWriter output, params Instruction[] prog)

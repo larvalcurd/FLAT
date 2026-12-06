@@ -260,7 +260,7 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
 
             case OpCodes.PopVars:
                 {
-                    _variables = _variables!.Parent;
+                    _variables = _variables?.Parent ?? throw new VmException("Cannot pop last variable table");
                     break;
                 }
 
