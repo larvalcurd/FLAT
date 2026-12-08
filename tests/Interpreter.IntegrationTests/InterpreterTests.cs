@@ -74,6 +74,14 @@ public class InterpreterTests
         },
         { "program Test; begin writeln(readln()); writeln(read()); end.", "10\n20\n", "10\n20\n" },
         { "program Test; begin writeln(readln()); writeln(read()); end.", "10\r\n20\r\n", "10\n20\n" },
+        {
+            "program Test; var x: integer; begin writeln(x); X := 5; writeln(x + 2); end.",
+            "", "0\n7\n"
+        },
+        {
+            "program Test; var x, y: integer; z: integer; begin x := read(); y := abs(x); z := y - x; writeln(z); end.",
+            "-4", "8\n"
+        },
     };
 
     [Theory]
@@ -95,9 +103,13 @@ public class InterpreterTests
     {
         { "program Test; begin write(7); end. extra", "Expected Eof", "" },
         { "program Test; begin write(7);", "Expected End", "" },
-        { "program Test; begin var end.", "Expected Write or Writeln", "" },
+        { "program Test; begin var end.", "Expected Write, Writeln or an assignment", "" },
         { "program Test; begin / end.", "Lexical error", "" },
-        { "program Test; begin writeln(7); writeln(1 div 0); writeln(8); end.", "Division by zero", "7\n" },
+        { "program Test;\nvar x: boolean;\nbegin end.", "Expected Integer, found Boolean at line 2, column 7", "" },
+        { "program Test;\nvar x: integer;\nX: integer;\nbegin end.", "Name 'x' is already declared at line 3, column 0", "" },
+        { "program Test;\nbegin write(1); writeln(test); end.", "Unknown variable 'test' at line 2, column 24", "" },
+        { "program Test;\nbegin test := 5; end.", "Unknown variable 'test' at line 2, column 6", "" },
+        { "program Test; begin writeln(1); writeln(1 div 0); end.", "Division by zero", "1\n" },
     };
 
     [Theory]

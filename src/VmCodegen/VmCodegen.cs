@@ -1,6 +1,9 @@
 using Ast;
+using Ast.Declarations;
 using Ast.Expressions;
 using Ast.Statements;
+
+using Lexer;
 
 using VM;
 
@@ -8,17 +11,33 @@ namespace CodeGeneration;
 
 public class VmCodegen : IAstVisitor
 {
+    private static readonly Dictionary<string, (OpCodes Operation, int ArgumentCount)> BuiltinFunctions = new()
+    {
+        ["read"] = (OpCodes.Read, 0),
+        ["readln"] = (OpCodes.Readln, 0),
+        ["abs"] = (OpCodes.Abs, 1),
+        ["min"] = (OpCodes.Min, 2),
+        ["max"] = (OpCodes.Max, 2),
+    };
+
+    private readonly HashSet<string> _globalVariables = [];
     private List<Instruction> _instructions = [];
 
     public List<Instruction> GenerateCode(ProgramNode program)
     {
         _instructions = [];
+        _globalVariables.Clear();
         program.Accept(this);
         return _instructions;
     }
 
     public void Visit(ProgramNode node)
     {
+        foreach (Declaration declaration in node.Declarations)
+        {
+            declaration.Accept(this);
+        }
+
         node.Body.Accept(this);
     }
 
@@ -75,18 +94,45 @@ public class VmCodegen : IAstVisitor
         _instructions.Add(ResolveCall(node));
     }
 
+    public void Visit(VariableDeclaration node)
+    {
+        if (BuiltinFunctions.ContainsKey(node.Name) || !_globalVariables.Add(node.Name))
+        {
+            throw new CodegenException($"Name '{node.Name}' is already declared", node.Position);
+        }
+
+        _instructions.Add(new Instruction(OpCodes.DefineVar, node.Name));
+    }
+
+    public void Visit(VariableAccessExpression node)
+    {
+        RequireVariable(node.Name, node.Position);
+        _instructions.Add(new Instruction(OpCodes.LoadVar, node.Name));
+    }
+
+    public void Visit(AssignmentStatement node)
+    {
+        RequireVariable(node.Name, node.Position);
+        node.Value.Accept(this);
+        _instructions.Add(new Instruction(OpCodes.StoreVar, node.Name));
+    }
+
+    private void RequireVariable(string name, SourcePosition position)
+    {
+        if (!_globalVariables.Contains(name))
+        {
+            throw new CodegenException($"Unknown variable '{name}'", position);
+        }
+    }
+
     private static Instruction ResolveCall(FunctionCallExpression node)
     {
-        (OpCodes operation, int expectedCount) = node.Name switch
+        if (!BuiltinFunctions.TryGetValue(node.Name, out (OpCodes Operation, int ArgumentCount) builtinFunction))
         {
-            "read" => (OpCodes.Read, 0),
-            "readln" => (OpCodes.Readln, 0),
-            "abs" => (OpCodes.Abs, 1),
-            "min" => (OpCodes.Min, 2),
-            "max" => (OpCodes.Max, 2),
-            _ => throw new CodegenException($"Unknown function '{node.Name}'", node.Position),
-        };
+            throw new CodegenException($"Unknown function '{node.Name}'", node.Position);
+        }
 
+        (OpCodes operation, int expectedCount) = builtinFunction;
         if (node.Arguments.Count != expectedCount)
         {
             throw new CodegenException(

@@ -9,8 +9,6 @@ public sealed class WriteStatement : Statement
     public WriteStatement(Expression value, bool appendNewLine, SourcePosition position)
         : base(position)
     {
-        ArgumentNullException.ThrowIfNull(value);
-
         Value = value;
         AppendNewLine = appendNewLine;
     }

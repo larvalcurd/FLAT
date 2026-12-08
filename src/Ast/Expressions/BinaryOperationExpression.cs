@@ -12,9 +12,6 @@ public sealed class BinaryOperationExpression : Expression
     )
         : base(position)
     {
-        ArgumentNullException.ThrowIfNull(left);
-        ArgumentNullException.ThrowIfNull(right);
-
         Left = left;
         Operation = operation;
         Right = right;
