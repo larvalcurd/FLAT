@@ -74,6 +74,16 @@ public class InterpreterTests
         },
         { "program Test; begin writeln(readln()); writeln(read()); end.", "10\n20\n", "10\n20\n" },
         { "program Test; begin writeln(readln()); writeln(read()); end.", "10\r\n20\r\n", "10\n20\n" },
+        {
+            "program CircleSquare;var radius: integer; function Square(x: integer): integer; begin return x * x; end; begin radius := read(); writeln(3 * Square(radius)); end.",
+            "5",
+            "75\n"
+        },
+        {
+            "program RectSquare; var width, height, square: integer; procedure Square(); begin square := width * height; end; begin width := read(); height := read(); Square(); writeln(square); end.",
+            "4 5",
+            "20\n"
+        },
     };
 
     [Theory]
