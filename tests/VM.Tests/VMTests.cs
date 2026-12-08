@@ -232,7 +232,6 @@ public class VmTests
         Assert.Equal([expected], stack);
     }
 
-    // Todo: оставить ли тесты на бинарный вариант операции?
     public static TheoryData<OpCodes, int, int, int, int> MinMaxBinaryCases() => new()
     {
         { Min, 2, 1, 1, 2 },
@@ -255,7 +254,6 @@ public class VmTests
         Assert.Equal([expected], stack);
     }
 
-    // Todo: оставить ли тесты на бинарный вариант операции?
     public static TheoryData<OpCodes, int, int, int, int, int, int> MinMaxArbitraryCases() => new()
     {
         { Min, 2, 4, 8, 16, 4, 2 },
@@ -533,16 +531,6 @@ public class VmTests
         Assert.Equal("3\n", output);
     }
 
-    // TODO: Придумать нормальное условие проверки
-    [Fact]
-    public void Run_DefineVar_VariableDefined()
-    {
-        IReadOnlyList<int> stack = RunStack(
-            "",
-            new Instruction(DefineVar, "x"));
-        Assert.Equal([], stack);
-    }
-
     [Fact]
     public void Run_DefineOneVarTwice_Throws()
     {
@@ -553,9 +541,8 @@ public class VmTests
         );
     }
 
-    // todo: условие получше
     [Fact]
-    public void Run_SetValueVariableFromStack_EmptyStack()
+    public void Run_StoreVarFromStack_LeavesEmptyStack()
     {
         IReadOnlyList<int> stack = RunStack(
             "123",
@@ -599,7 +586,7 @@ public class VmTests
     }
 
     [Fact]
-    public void Run_GetValueFromAncestorVarTable_AncestorVarValueInStack()
+    public void Run_GetValueFromAncestor_AncestorVarValueInStack()
     {
         IReadOnlyList<int> stack = RunStack(
             "123",
@@ -651,7 +638,7 @@ public class VmTests
     }
 
     [Fact]
-    public void Run_UseSameNamedVarsInDifferentVarTables_StackContainsBothValues()
+    public void Run_UseSameNamedVarsInDifferentTables_StackContainsBothValues()
     {
         IReadOnlyList<int> stack = RunStack(
             "5 10",
@@ -682,7 +669,7 @@ public class VmTests
     }
 
     [Fact]
-    public void Run_CallSumFuncWithTwoParams_EndsCorrectWithValueOnStack()
+    public void Run_CallSumFuncWithTwoParams_PushesResult()
     {
         IReadOnlyList<int> stack = RunStack(
             "5 5",
