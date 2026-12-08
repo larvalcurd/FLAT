@@ -25,4 +25,10 @@ public interface IAstVisitor
     void Visit(VariableAccessExpression node);
 
     void Visit(AssignmentStatement node);
+
+    void Visit(SubprogramDeclaration node);
+
+    void Visit(CallStatement node);
+
+    void Visit(ReturnStatement node);
 }

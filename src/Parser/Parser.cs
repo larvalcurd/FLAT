@@ -23,7 +23,12 @@ public class Parser
         Token program = Expect(TokenType.Program);
         Token name = Expect(TokenType.Identifier);
         Expect(TokenType.Semicolon);
-        List<Declaration> declarations = ParseVariableSection();
+        List<Declaration> declarations = [.. ParseVariableSection()];
+        while (_currentToken.Type is TokenType.Function or TokenType.Procedure)
+        {
+            declarations.Add(ParseSubprogram());
+        }
+
         BlockStatement body = ParseBlock();
         Expect(TokenType.Dot);
         Expect(TokenType.Eof);
@@ -31,9 +36,9 @@ public class Parser
         return new ProgramNode(name.Value, declarations, body, program.Position);
     }
 
-    private List<Declaration> ParseVariableSection()
+    private List<VariableDeclaration> ParseVariableSection()
     {
-        List<Declaration> declarations = [];
+        List<VariableDeclaration> declarations = [];
         if (_currentToken.Type != TokenType.Var)
         {
             return declarations;
@@ -42,22 +47,65 @@ public class Parser
         Advance();
         do
         {
-            Token name = Expect(TokenType.Identifier);
-            declarations.Add(new VariableDeclaration(name.Value, name.Position));
-            while (_currentToken.Type == TokenType.Comma)
-            {
-                Advance();
-                name = Expect(TokenType.Identifier);
-                declarations.Add(new VariableDeclaration(name.Value, name.Position));
-            }
-
-            Expect(TokenType.Colon);
-            Expect(TokenType.Integer);
+            ParseIntegerDeclarations(declarations);
             Expect(TokenType.Semicolon);
         }
         while (_currentToken.Type == TokenType.Identifier);
 
         return declarations;
+    }
+
+    private void ParseIntegerDeclarations(List<VariableDeclaration> declarations)
+    {
+        Token name = Expect(TokenType.Identifier);
+        declarations.Add(new VariableDeclaration(name.Value, name.Position));
+        while (_currentToken.Type == TokenType.Comma)
+        {
+            Advance();
+            name = Expect(TokenType.Identifier);
+            declarations.Add(new VariableDeclaration(name.Value, name.Position));
+        }
+
+        Expect(TokenType.Colon);
+        Expect(TokenType.Integer);
+    }
+
+    private SubprogramDeclaration ParseSubprogram()
+    {
+        Token keyword = Advance();
+        Token name = Expect(TokenType.Identifier);
+        List<VariableDeclaration> parameters = ParseParameters();
+        bool returnsValue = keyword.Type == TokenType.Function;
+        if (returnsValue)
+        {
+            Expect(TokenType.Colon);
+            Expect(TokenType.Integer);
+        }
+
+        Expect(TokenType.Semicolon);
+        List<VariableDeclaration> localVariables = ParseVariableSection();
+        BlockStatement body = ParseBlock();
+        Expect(TokenType.Semicolon);
+
+        return new SubprogramDeclaration(name.Value, returnsValue, parameters, localVariables, body, name.Position);
+    }
+
+    private List<VariableDeclaration> ParseParameters()
+    {
+        Expect(TokenType.OpenParen);
+        List<VariableDeclaration> parameters = [];
+        if (_currentToken.Type != TokenType.CloseParen)
+        {
+            ParseIntegerDeclarations(parameters);
+            while (_currentToken.Type == TokenType.Semicolon)
+            {
+                Advance();
+                ParseIntegerDeclarations(parameters);
+            }
+        }
+
+        Expect(TokenType.CloseParen);
+        return parameters;
     }
 
     private BlockStatement ParseBlock()
@@ -80,17 +128,30 @@ public class Parser
         {
             TokenType.Write => ParseWrite(TokenType.Write, false),
             TokenType.Writeln => ParseWrite(TokenType.Writeln, true),
-            TokenType.Identifier => ParseAssignment(),
+            TokenType.Return => ParseReturn(),
+            TokenType.Identifier => ParseIdentifierStatement(),
             _ => throw new ParserException(
-                $"Expected Write, Writeln or an assignment, found {_currentToken.Type}", _currentToken.Position),
+                $"Expected a statement, found {_currentToken.Type}", _currentToken.Position),
         };
     }
 
-    private AssignmentStatement ParseAssignment()
+    private Statement ParseIdentifierStatement()
     {
         Token name = Expect(TokenType.Identifier);
-        Expect(TokenType.Assign);
-        return new AssignmentStatement(name.Value, ParseExpression(), name.Position);
+        if (_currentToken.Type == TokenType.Assign)
+        {
+            Advance();
+            return new AssignmentStatement(name.Value, ParseExpression(), name.Position);
+        }
+
+        return new CallStatement(ParseCall(name));
+    }
+
+    private ReturnStatement ParseReturn()
+    {
+        Token keyword = Expect(TokenType.Return);
+        Expression? value = _currentToken.Type == TokenType.Semicolon ? null : ParseExpression();
+        return new ReturnStatement(value, keyword.Position);
     }
 
     private WriteStatement ParseWrite(TokenType keyword, bool appendNewLine)
@@ -257,8 +318,13 @@ public class Parser
             return new VariableAccessExpression(name.Value, name.Position);
         }
 
-        Advance();
-        List<Expression> arguments = ParseExpressionList();
+        return ParseCall(name);
+    }
+
+    private FunctionCallExpression ParseCall(Token name)
+    {
+        Expect(TokenType.OpenParen);
+        List<Expression> arguments = _currentToken.Type == TokenType.CloseParen ? [] : ParseExpressionList();
         Expect(TokenType.CloseParen);
 
         return new FunctionCallExpression(name.Value, arguments, name.Position);

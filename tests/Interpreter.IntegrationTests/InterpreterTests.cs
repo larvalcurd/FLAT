@@ -133,10 +133,13 @@ public class InterpreterTests
     {
         { "program Test; begin write(7); end. extra", "Expected Eof", "" },
         { "program Test; begin write(7);", "Expected End", "" },
-        { "program Test; begin var end.", "Expected Write, Writeln or an assignment", "" },
+        { "program Test; begin var end.", "Expected a statement, found Var", "" },
         { "program Test; begin / end.", "Lexical error", "" },
         { "program Test;\nvar x: boolean;\nbegin end.", "Expected Integer, found Boolean at line 2, column 7", "" },
-        { "program Test;\nvar x: integer;\nX: integer;\nbegin end.", "Name 'x' is already declared at line 3, column 0", "" },
+        {
+            "program Test;\nvar x: integer;\nX: integer;\nbegin end.",
+            "Name 'x' is already declared at line 3, column 0", ""
+        },
         { "program Test;\nbegin write(1); writeln(test); end.", "Unknown variable 'test' at line 2, column 24", "" },
         { "program Test;\nbegin test := 5; end.", "Unknown variable 'test' at line 2, column 6", "" },
         { "program Test; begin writeln(1); writeln(1 div 0); end.", "Division by zero", "1\n" },

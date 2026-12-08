@@ -11,6 +11,7 @@ public enum TokenType
     Const,
     Procedure,
     Function,
+    Return,
     Integer,
     Boolean,
     String,

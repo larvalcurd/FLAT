@@ -156,5 +156,33 @@ public class AstNodeTests
             Nodes.Add(node);
             node.Value.Accept(this);
         }
+
+        public void Visit(SubprogramDeclaration node)
+        {
+            Nodes.Add(node);
+            foreach (VariableDeclaration parameter in node.Parameters)
+            {
+                parameter.Accept(this);
+            }
+
+            foreach (VariableDeclaration variable in node.LocalVariables)
+            {
+                variable.Accept(this);
+            }
+
+            node.Body.Accept(this);
+        }
+
+        public void Visit(CallStatement node)
+        {
+            Nodes.Add(node);
+            node.Call.Accept(this);
+        }
+
+        public void Visit(ReturnStatement node)
+        {
+            Nodes.Add(node);
+            node.Value?.Accept(this);
+        }
     }
 }

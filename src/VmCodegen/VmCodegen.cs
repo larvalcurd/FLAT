@@ -117,6 +117,21 @@ public class VmCodegen : IAstVisitor
         _instructions.Add(new Instruction(OpCodes.StoreVar, node.Name));
     }
 
+    public void Visit(SubprogramDeclaration node)
+    {
+        throw new CodegenException("Subprogram generation is not implemented", node.Position);
+    }
+
+    public void Visit(CallStatement node)
+    {
+        throw new CodegenException("Procedure call generation is not implemented", node.Position);
+    }
+
+    public void Visit(ReturnStatement node)
+    {
+        throw new CodegenException("Return generation is not implemented", node.Position);
+    }
+
     private void RequireVariable(string name, SourcePosition position)
     {
         if (!_globalVariables.Contains(name))
