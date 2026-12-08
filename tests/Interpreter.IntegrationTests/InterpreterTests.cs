@@ -82,6 +82,36 @@ public class InterpreterTests
             "program Test; var x, y: integer; z: integer; begin x := read(); y := abs(x); z := y - x; writeln(z); end.",
             "-4", "8\n"
         },
+        {
+            """
+            program IntSum;
+            var x: integer;
+            function Add(a, b: integer): integer;
+            begin
+                return a + b;
+            end;
+            begin
+                x := Add(2, 3);
+                writeln(x);
+            end.
+            """,
+            "", "5\n"
+        },
+        {
+            """
+            program DefaultResult;
+            var x: integer;
+            function F(): integer;
+            begin
+                writeln(1);
+            end;
+            begin
+                x := F();
+                writeln(x);
+            end.
+            """,
+            "", "1\n0\n"
+        },
     };
 
     [Theory]
