@@ -7,8 +7,6 @@ public sealed class BlockStatement : Statement
     public BlockStatement(IReadOnlyList<Statement> statements, SourcePosition position)
         : base(position)
     {
-        ArgumentNullException.ThrowIfNull(statements);
-
         Statements = Array.AsReadOnly(statements.ToArray());
     }
 

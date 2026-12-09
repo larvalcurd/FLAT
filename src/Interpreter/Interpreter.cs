@@ -6,6 +6,8 @@ using Lexer;
 
 using Parsing;
 
+using Semantics;
+
 using VM;
 
 namespace Interpreter;
@@ -18,6 +20,9 @@ public static class Interpreter
         {
             Parser parser = new(source);
             ProgramNode program = parser.ParseProgram();
+
+            SemanticsChecker checker = new();
+            checker.Check(program);
 
             VmCodegen codegen = new();
             List<Instruction> instructions = codegen.GenerateCode(program);
@@ -39,6 +44,7 @@ public static class Interpreter
             or ParserException
             or CodegenException
             or VmException
-            or OverflowException;
+            or OverflowException
+            or SemanticException;
     }
 }

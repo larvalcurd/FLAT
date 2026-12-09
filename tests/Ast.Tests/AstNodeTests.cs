@@ -1,3 +1,4 @@
+using Ast.Declarations;
 using Ast.Expressions;
 using Ast.Statements;
 
@@ -39,6 +40,7 @@ public class AstNodeTests
 
         ProgramNode program = new(
             "Demo",
+            [],
             body,
             position
         );
@@ -89,6 +91,11 @@ public class AstNodeTests
         public void Visit(ProgramNode node)
         {
             Nodes.Add(node);
+            foreach (Declaration declaration in node.Declarations)
+            {
+                declaration.Accept(this);
+            }
+
             node.Body.Accept(this);
         }
 
@@ -132,6 +139,50 @@ public class AstNodeTests
         public void Visit(LiteralExpression node)
         {
             Nodes.Add(node);
+        }
+
+        public void Visit(VariableDeclaration node)
+        {
+            Nodes.Add(node);
+        }
+
+        public void Visit(VariableAccessExpression node)
+        {
+            Nodes.Add(node);
+        }
+
+        public void Visit(AssignmentStatement node)
+        {
+            Nodes.Add(node);
+            node.Value.Accept(this);
+        }
+
+        public void Visit(FunctionDeclaration node)
+        {
+            Nodes.Add(node);
+            foreach (VariableDeclaration parameter in node.Parameters)
+            {
+                parameter.Accept(this);
+            }
+
+            foreach (VariableDeclaration variable in node.LocalVariables)
+            {
+                variable.Accept(this);
+            }
+
+            node.Body.Accept(this);
+        }
+
+        public void Visit(CallStatement node)
+        {
+            Nodes.Add(node);
+            node.Call.Accept(this);
+        }
+
+        public void Visit(ReturnStatement node)
+        {
+            Nodes.Add(node);
+            node.Value?.Accept(this);
         }
     }
 }

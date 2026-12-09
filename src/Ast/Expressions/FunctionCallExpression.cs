@@ -11,9 +11,6 @@ public sealed class FunctionCallExpression : Expression
     )
         : base(position)
     {
-        ArgumentNullException.ThrowIfNull(name);
-        ArgumentNullException.ThrowIfNull(arguments);
-
         Name = name;
         Arguments = Array.AsReadOnly(arguments.ToArray());
     }

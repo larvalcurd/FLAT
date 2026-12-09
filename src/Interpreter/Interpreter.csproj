@@ -9,6 +9,7 @@
         <ProjectReference Include="..\Ast\Ast.csproj"/>
         <ProjectReference Include="..\Lexer\Lexer.csproj"/>
         <ProjectReference Include="..\Parser\Parser.csproj"/>
+        <ProjectReference Include="..\Semantics\Semantics.csproj"/>
         <ProjectReference Include="..\VM\VM.csproj"/>
         <ProjectReference Include="..\VmCodegen\VmCodegen.csproj"/>
     </ItemGroup>

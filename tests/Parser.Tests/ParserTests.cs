@@ -1,4 +1,5 @@
 using Ast;
+using Ast.Declarations;
 using Ast.Expressions;
 using Ast.Statements;
 
@@ -65,6 +66,55 @@ public class ParserTests
                 UnaryOperationExpression negation = Assert.IsType<UnaryOperationExpression>(Assert.Single(abs.Arguments));
                 Assert.Equal(UnaryOperation.Negate, negation.Operation);
             });
+    }
+
+    [Fact]
+    public void ParseProgram_KeepsFunctionParametersAndReturnExpression()
+    {
+        Parsing.Parser parser = new("""
+            program IntAdd;
+            function Add(a, b: integer; c: integer): integer;
+            var total: integer;
+            begin
+                total := a + b;
+                total := total + c;
+                return total;
+            end;
+            begin end.
+            """);
+
+        ProgramNode program = parser.ParseProgram();
+
+        FunctionDeclaration function = Assert.IsType<FunctionDeclaration>(Assert.Single(program.Declarations));
+        Assert.Equal("add", function.Name);
+        Assert.True(function.ReturnsValue);
+        Assert.Equal(["a", "b", "c"], function.Parameters.Select(parameter => parameter.Name));
+        Assert.Equal("total", Assert.Single(function.LocalVariables).Name);
+    }
+
+    [Fact]
+    public void ParseProgram_KeepsProcedureCallAndBareReturn()
+    {
+        Parsing.Parser parser = new("""
+            program RetFinish;
+            procedure Finish();
+            begin
+                return;
+            end;
+            begin
+                Finish();
+            end.
+            """);
+
+        ProgramNode program = parser.ParseProgram();
+
+        FunctionDeclaration procedure = Assert.IsType<FunctionDeclaration>(Assert.Single(program.Declarations));
+        Assert.False(procedure.ReturnsValue);
+        Assert.Empty(procedure.Parameters);
+        Assert.Null(Assert.IsType<ReturnStatement>(Assert.Single(procedure.Body.Statements)).Value);
+        CallStatement statement = Assert.IsType<CallStatement>(Assert.Single(program.Body.Statements));
+        Assert.Equal("finish", statement.Call.Name);
+        Assert.Empty(statement.Call.Arguments);
     }
 
     public static TheoryData<string, string, int, int> InvalidProgramCases() => new()

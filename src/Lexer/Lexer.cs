@@ -13,6 +13,7 @@ public class Lexer(string source)
         { "const", TokenType.Const },
         { "procedure", TokenType.Procedure },
         { "function", TokenType.Function },
+        { "return", TokenType.Return },
         { "integer", TokenType.Integer },
         { "boolean", TokenType.Boolean },
         { "string", TokenType.String },

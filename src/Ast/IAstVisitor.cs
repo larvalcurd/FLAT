@@ -1,3 +1,4 @@
+using Ast.Declarations;
 using Ast.Expressions;
 using Ast.Statements;
 
@@ -18,4 +19,16 @@ public interface IAstVisitor
     void Visit(BinaryOperationExpression node);
 
     void Visit(FunctionCallExpression node);
+
+    void Visit(VariableDeclaration node);
+
+    void Visit(VariableAccessExpression node);
+
+    void Visit(AssignmentStatement node);
+
+    void Visit(FunctionDeclaration node);
+
+    void Visit(CallStatement node);
+
+    void Visit(ReturnStatement node);
 }

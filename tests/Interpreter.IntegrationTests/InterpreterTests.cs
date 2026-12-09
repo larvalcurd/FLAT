@@ -75,6 +75,44 @@ public class InterpreterTests
         { "program Test; begin writeln(readln()); writeln(read()); end.", "10\n20\n", "10\n20\n" },
         { "program Test; begin writeln(readln()); writeln(read()); end.", "10\r\n20\r\n", "10\n20\n" },
         {
+            "program Test; var x: integer; begin writeln(x); X := 5; writeln(x + 2); end.",
+            "", "0\n7\n"
+        },
+        {
+            "program Test; var x, y: integer; z: integer; begin x := read(); y := abs(x); z := y - x; writeln(z); end.",
+            "-4", "8\n"
+        },
+        {
+            """
+            program IntSum;
+            var x: integer;
+            function Add(a, b: integer): integer;
+            begin
+                return a + b;
+            end;
+            begin
+                x := Add(2, 3);
+                writeln(x);
+            end.
+            """,
+            "", "5\n"
+        },
+        {
+            """
+            program DefaultResult;
+            var x: integer;
+            function F(): integer;
+            begin
+                writeln(1);
+            end;
+            begin
+                x := F();
+                writeln(x);
+            end.
+            """,
+            "", "1\n0\n"
+        },
+        {
             "program CircleSquare;var radius: integer; function Square(x: integer): integer; begin return x * x; end; begin radius := read(); writeln(3 * Square(radius)); end.",
             "5",
             "75\n"
@@ -105,9 +143,16 @@ public class InterpreterTests
     {
         { "program Test; begin write(7); end. extra", "Expected Eof", "" },
         { "program Test; begin write(7);", "Expected End", "" },
-        { "program Test; begin var end.", "Expected Write or Writeln", "" },
+        { "program Test; begin var end.", "Expected a statement, found Var", "" },
         { "program Test; begin / end.", "Lexical error", "" },
-        { "program Test; begin writeln(7); writeln(1 div 0); writeln(8); end.", "Division by zero", "7\n" },
+        { "program Test;\nvar x: boolean;\nbegin end.", "Expected Integer, found Boolean at line 2, column 7", "" },
+        {
+            "program Test;\nvar x: integer;\nX: integer;\nbegin end.",
+            "Name 'x' is already declared at line 3, column 0", ""
+        },
+        { "program Test;\nbegin write(1); writeln(test); end.", "Unknown variable 'test' at line 2, column 24", "" },
+        { "program Test;\nbegin test := 5; end.", "Unknown variable 'test' at line 2, column 6", "" },
+        { "program Test; begin writeln(1); writeln(1 div 0); end.", "Division by zero", "1\n" },
     };
 
     [Theory]

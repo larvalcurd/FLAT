@@ -4,6 +4,7 @@
         <Project Path="src/Interpreter/Interpreter.csproj"/>
         <Project Path="src/Lexer/Lexer.csproj"/>
         <Project Path="src/Parser/Parser.csproj"/>
+        <Project Path="src/Semantics/Semantics.csproj"/>
         <Project Path="src/VM/VM.csproj"/>
         <Project Path="src/VmCodegen/VmCodegen.csproj"/>
     </Folder>

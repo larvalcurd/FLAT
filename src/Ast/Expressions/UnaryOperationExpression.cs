@@ -11,8 +11,6 @@ public sealed class UnaryOperationExpression : Expression
     )
         : base(position)
     {
-        ArgumentNullException.ThrowIfNull(operand);
-
         Operation = operation;
         Operand = operand;
     }
