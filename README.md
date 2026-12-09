@@ -1,16 +1,16 @@
  Интерпретатор языка MicroPascal
 ---
 ---
-- Учебный интерпретатор на C#, реализуемый в рамках курса "Теория автоматов и формальных языков". Описание языка: [Cпецификация](docs/specification.md)
+- Учебный интерпретатор на C#, реализуемый в рамках курса "Теория автоматов и формальных языков". Описание языка: [Спецификация](docs/specification.md)
 
-Cборка и запуск проекта
+Сборка и запуск проекта
 ---
 ---
 ```bash
 # Сборка проекта
 dotnet build FLAT.slnx
-# Запуск проекта
-dotnet run --project src/Interpreter --no-build ./shortcut-to-source-file
+# Сборка и запуск проекта
+dotnet run --project src/Interpreter -- ./path/to/file.pas
 ```
 Авторы
 ---
