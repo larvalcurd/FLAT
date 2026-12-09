@@ -85,7 +85,7 @@ public class ParserTests
 
         ProgramNode program = parser.ParseProgram();
 
-        SubprogramDeclaration function = Assert.IsType<SubprogramDeclaration>(Assert.Single(program.Declarations));
+        FunctionDeclaration function = Assert.IsType<FunctionDeclaration>(Assert.Single(program.Declarations));
         Assert.Equal("add", function.Name);
         Assert.True(function.ReturnsValue);
         Assert.Equal(["a", "b", "c"], function.Parameters.Select(parameter => parameter.Name));
@@ -108,7 +108,7 @@ public class ParserTests
 
         ProgramNode program = parser.ParseProgram();
 
-        SubprogramDeclaration procedure = Assert.IsType<SubprogramDeclaration>(Assert.Single(program.Declarations));
+        FunctionDeclaration procedure = Assert.IsType<FunctionDeclaration>(Assert.Single(program.Declarations));
         Assert.False(procedure.ReturnsValue);
         Assert.Empty(procedure.Parameters);
         Assert.Null(Assert.IsType<ReturnStatement>(Assert.Single(procedure.Body.Statements)).Value);

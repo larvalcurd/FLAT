@@ -26,7 +26,7 @@ public class Parser
         List<Declaration> declarations = [.. ParseVariableSection()];
         while (_currentToken.Type is TokenType.Function or TokenType.Procedure)
         {
-            declarations.Add(ParseSubprogram());
+            declarations.Add(ParseFunctionDeclaration());
         }
 
         BlockStatement body = ParseBlock();
@@ -70,11 +70,11 @@ public class Parser
         Expect(TokenType.Integer);
     }
 
-    private SubprogramDeclaration ParseSubprogram()
+    private FunctionDeclaration ParseFunctionDeclaration()
     {
         Token keyword = Advance();
         Token name = Expect(TokenType.Identifier);
-        List<VariableDeclaration> parameters = ParseParameters();
+        List<VariableDeclaration> parameters = ParseParameterDeclarationList();
         bool returnsValue = keyword.Type == TokenType.Function;
         if (returnsValue)
         {
@@ -87,10 +87,10 @@ public class Parser
         BlockStatement body = ParseBlock();
         Expect(TokenType.Semicolon);
 
-        return new SubprogramDeclaration(name.Value, returnsValue, parameters, localVariables, body, name.Position);
+        return new FunctionDeclaration(name.Value, returnsValue, parameters, localVariables, body, name.Position);
     }
 
-    private List<VariableDeclaration> ParseParameters()
+    private List<VariableDeclaration> ParseParameterDeclarationList()
     {
         Expect(TokenType.OpenParen);
         List<VariableDeclaration> parameters = [];

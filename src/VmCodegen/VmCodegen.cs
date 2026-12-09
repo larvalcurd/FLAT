@@ -3,42 +3,52 @@ using Ast.Declarations;
 using Ast.Expressions;
 using Ast.Statements;
 
-using Lexer;
-
 using VM;
 
 namespace CodeGeneration;
 
 public class VmCodegen : IAstVisitor
 {
-    private static readonly Dictionary<string, (OpCodes Operation, int ArgumentCount)> BuiltinFunctions = new()
-    {
-        ["read"] = (OpCodes.Read, 0),
-        ["readln"] = (OpCodes.Readln, 0),
-        ["abs"] = (OpCodes.Abs, 1),
-        ["min"] = (OpCodes.Min, 2),
-        ["max"] = (OpCodes.Max, 2),
-    };
+    private const int GlobalScopeDepth = 1;
 
-    private readonly HashSet<string> _globalVariables = [];
+    private readonly Dictionary<string, int> _functionEntries = [];
+    private readonly List<(int Index, string Name)> _pendingCalls = [];
     private List<Instruction> _instructions = [];
 
     public List<Instruction> GenerateCode(ProgramNode program)
     {
         _instructions = [];
-        _globalVariables.Clear();
+        _functionEntries.Clear();
+        _pendingCalls.Clear();
         program.Accept(this);
+
+        foreach ((int index, string name) in _pendingCalls)
+        {
+            _instructions[index] = new Instruction(OpCodes.Call, _functionEntries[name]);
+        }
+
         return _instructions;
     }
 
     public void Visit(ProgramNode node)
     {
-        foreach (Declaration declaration in node.Declarations)
+        foreach (VariableDeclaration declaration in node.Declarations.OfType<VariableDeclaration>())
         {
             declaration.Accept(this);
         }
 
         node.Body.Accept(this);
+        List<FunctionDeclaration> functions = node.Declarations.OfType<FunctionDeclaration>().ToList();
+        if (functions.Count == 0)
+        {
+            return;
+        }
+
+        _instructions.Add(new Instruction(OpCodes.Halt));
+        foreach (FunctionDeclaration function in functions)
+        {
+            function.Accept(this);
+        }
     }
 
     public void Visit(BlockStatement node)
@@ -91,73 +101,79 @@ public class VmCodegen : IAstVisitor
             argument.Accept(this);
         }
 
-        _instructions.Add(ResolveCall(node));
+        OpCodes? operation = node.Name switch
+        {
+            BuiltinFunctionNames.Read => OpCodes.Read,
+            BuiltinFunctionNames.Readln => OpCodes.Readln,
+            BuiltinFunctionNames.Abs => OpCodes.Abs,
+            BuiltinFunctionNames.Min => OpCodes.Min,
+            BuiltinFunctionNames.Max => OpCodes.Max,
+            _ => null,
+        };
+
+        if (operation is OpCodes builtinOpCode)
+        {
+            _instructions.Add(builtinOpCode is OpCodes.Min or OpCodes.Max
+                ? new Instruction(builtinOpCode, node.Arguments.Count)
+                : new Instruction(builtinOpCode)
+            );
+            return;
+        }
+
+        _pendingCalls.Add((_instructions.Count, node.Name));
+        _instructions.Add(new Instruction(OpCodes.Call));
     }
 
     public void Visit(VariableDeclaration node)
     {
-        if (BuiltinFunctions.ContainsKey(node.Name) || !_globalVariables.Add(node.Name))
-        {
-            throw new CodegenException($"Name '{node.Name}' is already declared", node.Position);
-        }
-
         _instructions.Add(new Instruction(OpCodes.DefineVar, node.Name));
     }
 
     public void Visit(VariableAccessExpression node)
     {
-        RequireVariable(node.Name, node.Position);
         _instructions.Add(new Instruction(OpCodes.LoadVar, node.Name));
     }
 
     public void Visit(AssignmentStatement node)
     {
-        RequireVariable(node.Name, node.Position);
         node.Value.Accept(this);
         _instructions.Add(new Instruction(OpCodes.StoreVar, node.Name));
     }
 
-    public void Visit(SubprogramDeclaration node)
+    public void Visit(FunctionDeclaration node)
     {
-        throw new CodegenException("Subprogram generation is not implemented", node.Position);
+        _functionEntries.Add(node.Name, _instructions.Count);
+        _instructions.Add(new Instruction(OpCodes.PushVars, GlobalScopeDepth));
+        for (int i = node.Parameters.Count - 1; i >= 0; i--)
+        {
+            VariableDeclaration parameter = node.Parameters[i];
+            parameter.Accept(this);
+            _instructions.Add(new Instruction(OpCodes.StoreVar, parameter.Name));
+        }
+
+        foreach (VariableDeclaration variable in node.LocalVariables)
+        {
+            variable.Accept(this);
+        }
+
+        node.Body.Accept(this);
+        if (node.ReturnsValue)
+        {
+            _instructions.Add(new Instruction(OpCodes.Push, 0));
+        }
+
+        _instructions.Add(new Instruction(OpCodes.Return));
     }
 
     public void Visit(CallStatement node)
     {
-        throw new CodegenException("Procedure call generation is not implemented", node.Position);
+        node.Call.Accept(this);
     }
 
     public void Visit(ReturnStatement node)
     {
-        throw new CodegenException("Return generation is not implemented", node.Position);
-    }
-
-    private void RequireVariable(string name, SourcePosition position)
-    {
-        if (!_globalVariables.Contains(name))
-        {
-            throw new CodegenException($"Unknown variable '{name}'", position);
-        }
-    }
-
-    private static Instruction ResolveCall(FunctionCallExpression node)
-    {
-        if (!BuiltinFunctions.TryGetValue(node.Name, out (OpCodes Operation, int ArgumentCount) builtinFunction))
-        {
-            throw new CodegenException($"Unknown function '{node.Name}'", node.Position);
-        }
-
-        (OpCodes operation, int expectedCount) = builtinFunction;
-        if (node.Arguments.Count != expectedCount)
-        {
-            throw new CodegenException(
-                $"Function '{node.Name}' expects {expectedCount} argument(s), got {node.Arguments.Count}",
-                node.Position);
-        }
-
-        return operation is OpCodes.Min or OpCodes.Max
-            ? new Instruction(operation, node.Arguments.Count)
-            : new Instruction(operation);
+        node.Value?.Accept(this);
+        _instructions.Add(new Instruction(OpCodes.Return));
     }
 
     private static OpCodes ToOpCode(BinaryOperationExpression node)

@@ -157,7 +157,7 @@ public class AstNodeTests
             node.Value.Accept(this);
         }
 
-        public void Visit(SubprogramDeclaration node)
+        public void Visit(FunctionDeclaration node)
         {
             Nodes.Add(node);
             foreach (VariableDeclaration parameter in node.Parameters)

@@ -26,7 +26,7 @@ public interface IAstVisitor
 
     void Visit(AssignmentStatement node);
 
-    void Visit(SubprogramDeclaration node);
+    void Visit(FunctionDeclaration node);
 
     void Visit(CallStatement node);
 
