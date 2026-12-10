@@ -132,7 +132,7 @@ public class InterpreterTests
         },
         { "program Test;\nbegin write(1); writeln(test); end.", "Unknown variable 'test' at line 2, column 24", "" },
         { "program Test; begin writeln(1); writeln(1 div 0); end.", "Division by zero", "1\n" },
-        { "program Test; begin return; end.", "Return is only allowed in a subprogram", "" },
+        { "program Test;\nbegin return; end.", "Return is only allowed in subprogram at line 2, column 6", "" },
         { "program Test; procedure P(); begin return 5; end; begin end.", "Procedure return cannot have a value", "" },
         { "program Test; function F(): integer; begin return; end; begin end.", "Function return requires a value", "" },
         { "program Test; procedure P(); begin end; begin writeln(P()); end.", "Procedure 'p' cannot be used in an expression", "" },
