@@ -38,10 +38,11 @@ public class CallCheckPass(SymbolsTable symbols) : AbstractPass
         }
 
         (int Count, bool AtLeast)? arity = SymbolsTable.GetBuiltinArity(node.Name);
-        if (arity is (int count, bool atLeast))
+        if (arity != null)
         {
+            bool atLeast = arity.Value.AtLeast;
             CheckCallKind(node, usedAsExpression, returnsValue: true);
-            CheckArgumentCount(node, count, atLeast, returnsValue: true);
+            CheckArgumentCount(node, arity.Value.Count, arity.Value.AtLeast, returnsValue: true);
         }
 
         string kind = usedAsExpression ? "function" : "procedure";
