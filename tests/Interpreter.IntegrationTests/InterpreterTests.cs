@@ -118,7 +118,7 @@ public class InterpreterTests
             "75\n"
         },
         {
-            "program RectSquare; var width, height, square: integer; procedure Square(); begin square := width * height; end; begin width := read(); height := read(); Square(); writeln(square); end.",
+            "program RectSquare; var width, height, square: integer; procedure RectangleSquare(); begin square := width * height; end; begin width := read(); height := read(); RectangleSquare(); writeln(square); end.",
             "4 5",
             "20\n"
         },
