@@ -7,7 +7,7 @@ namespace Semantics.Passes;
 
 public class AbstractPass : IAstVisitor
 {
-    public void Visit(ProgramNode node)
+    public virtual void Visit(ProgramNode node)
     {
         foreach (Declaration declaration in node.Declarations)
         {
@@ -17,7 +17,7 @@ public class AbstractPass : IAstVisitor
         node.Body.Accept(this);
     }
 
-    public void Visit(BlockStatement node)
+    public virtual void Visit(BlockStatement node)
     {
         foreach (Statement statement in node.Statements)
         {
@@ -25,27 +25,27 @@ public class AbstractPass : IAstVisitor
         }
     }
 
-    public void Visit(WriteStatement node)
+    public virtual void Visit(WriteStatement node)
     {
         node.Value.Accept(this);
     }
 
-    public void Visit(LiteralExpression node)
+    public virtual void Visit(LiteralExpression node)
     {
     }
 
-    public void Visit(UnaryOperationExpression node)
+    public virtual void Visit(UnaryOperationExpression node)
     {
         node.Operand.Accept(this);
     }
 
-    public void Visit(BinaryOperationExpression node)
+    public virtual void Visit(BinaryOperationExpression node)
     {
         node.Left.Accept(this);
         node.Right.Accept(this);
     }
 
-    public void Visit(FunctionCallExpression node)
+    public virtual void Visit(FunctionCallExpression node)
     {
         foreach (Expression argument in node.Arguments)
         {
@@ -53,20 +53,20 @@ public class AbstractPass : IAstVisitor
         }
     }
 
-    public void Visit(VariableDeclaration node)
+    public virtual void Visit(VariableDeclaration node)
     {
     }
 
-    public void Visit(VariableAccessExpression node)
+    public virtual void Visit(VariableAccessExpression node)
     {
     }
 
-    public void Visit(AssignmentStatement node)
+    public virtual void Visit(AssignmentStatement node)
     {
         node.Value.Accept(this);
     }
 
-    public void Visit(FunctionDeclaration node)
+    public virtual void Visit(FunctionDeclaration node)
     {
         foreach (VariableDeclaration parameter in node.Parameters)
         {
@@ -81,12 +81,12 @@ public class AbstractPass : IAstVisitor
         node.Body.Accept(this);
     }
 
-    public void Visit(CallStatement node)
+    public virtual void Visit(CallStatement node)
     {
         node.Call.Accept(this);
     }
 
-    public void Visit(ReturnStatement node)
+    public virtual void Visit(ReturnStatement node)
     {
         node.Value?.Accept(this);
     }
