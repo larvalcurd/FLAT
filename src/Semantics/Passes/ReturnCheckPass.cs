@@ -16,16 +16,16 @@ public class ReturnCheckPass : AbstractPass
 
     public override void Visit(ReturnStatement node)
     {
-        if (_currFunction is null)
+        if (_currFunction == null)
         {
             throw new SemanticException("Return is only return in subprogram", node.Position);
         }
 
         switch (_currFunction.ReturnsValue)
         {
-            case true when node.Value is null:
+            case true when node.Value == null:
                 throw new SemanticException("Function return requires a value", node.Position);
-            case false when node.Value is null:
+            case false when node.Value != null:
                 throw new SemanticException("Procedure return cannot have a value", node.Position);
             default:
                 base.Visit(node);
