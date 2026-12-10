@@ -41,9 +41,7 @@ public class SymbolsTable
         return _localSymbols.TryGetValue(name, out Declaration? local) ? local : _globalSymbols.GetValueOrDefault(name);
     }
 
-    public bool IsBuiltin(string name) => GetBuiltinArity(name) != null;
-
-    private static (int Count, bool AtLeast)? GetBuiltinArity(string name)
+    public static (int Count, bool AtLeast)? GetBuiltinArity(string name)
     {
         return name switch
         {
