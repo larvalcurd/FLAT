@@ -18,7 +18,7 @@ public class ReturnCheckPass : AbstractPass
     {
         if (_currFunction == null)
         {
-            throw new SemanticException("Return is only return in subprogram", node.Position);
+            throw new SemanticException("Return is only allowed in subprogram", node.Position);
         }
 
         switch (_currFunction.ReturnsValue)

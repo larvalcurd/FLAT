@@ -19,7 +19,10 @@ public class CallCheckPass(SymbolsTable symbols) : AbstractPass
     public override void Visit(CallStatement node)
     {
         CheckCall(node.Call, false);
-        base.Visit(node);
+        foreach (Expression argument in node.Call.Arguments)
+        {
+            argument.Accept(this);
+        }
     }
 
     private void CheckCall(FunctionCallExpression node, bool usedAsExpression)
@@ -43,6 +46,7 @@ public class CallCheckPass(SymbolsTable symbols) : AbstractPass
             bool atLeast = arity.Value.AtLeast;
             CheckCallKind(node, usedAsExpression, returnsValue: true);
             CheckArgumentCount(node, arity.Value.Count, arity.Value.AtLeast, returnsValue: true);
+            return;
         }
 
         string kind = usedAsExpression ? "function" : "procedure";

@@ -40,7 +40,7 @@ public class ResolveNamesPass(SymbolsTable symbolsTable) : AbstractPass
     private void RequireVariable(string name, SourcePosition position)
     {
         Declaration? declaration = _symbolsTable.FindDeclaration(name);
-        if (declaration == null && SymbolsTable.GetBuiltinArity(name) != null)
+        if (declaration == null && SymbolsTable.GetBuiltinArity(name) == null)
         {
             throw new SemanticException($"Unknown variable '{name}'", position);
         }
