@@ -102,6 +102,9 @@ public class InterpreterTests
             "program Test; function F(): integer; var temp: integer; begin temp := 5; return temp; end; begin writeln(F()); end.",
             "", "5\n"
         },
+        {
+            "program Test; procedure PrintValue(x: integer); begin writeln(x); end; begin PrintValue(2 + 3); end.", "", "5\n"
+        },
     };
 
     [Theory]
