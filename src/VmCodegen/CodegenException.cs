@@ -1,28 +1,14 @@
+using System.Diagnostics.CodeAnalysis;
+
 using Lexer;
 
 namespace CodeGeneration;
 
-public class CodegenException : Exception
+[SuppressMessage(
+    "Roslynator",
+    "RCS1194:Implement exception constructors",
+    Justification = "Ошибка кодогенерации всегда имеет позицию")]
+public class CodegenException(string message, SourcePosition position)
+    : Exception($"{message} at line {position.Line}, column {position.Column}")
 {
-    public CodegenException()
-    {
-    }
-
-    public CodegenException(string message)
-        : base(message)
-    {
-    }
-
-    public CodegenException(string message, Exception innerException)
-        : base(message, innerException)
-    {
-    }
-
-    public CodegenException(string message, SourcePosition position)
-        : base($"{message} at line {position.Line}, column {position.Column}")
-    {
-        Position = position;
-    }
-
-    public SourcePosition Position { get; }
 }
