@@ -74,54 +74,68 @@ public class InterpreterTests
         },
         { "program Test; begin writeln(readln()); writeln(read()); end.", "10\n20\n", "10\n20\n" },
         { "program Test; begin writeln(readln()); writeln(read()); end.", "10\r\n20\r\n", "10\n20\n" },
-        {
-            "program Test; var x: integer; begin writeln(x); X := 5; writeln(x + 2); end.",
-            "", "0\n7\n"
-        },
+        { "program Test; var x: integer; begin writeln(x); X := 5; writeln(x + 2); end.", "", "0\n7\n" },
         {
             "program Test; var x, y: integer; z: integer; begin x := read(); y := abs(x); z := y - x; writeln(z); end.",
             "-4", "8\n"
         },
         {
-            """
-            program IntSum;
-            var x: integer;
-            function Add(a, b: integer): integer;
-            begin
-                return a + b;
-            end;
-            begin
-                x := Add(2, 3);
-                writeln(x);
-            end.
-            """,
+            "program IntSum; var x: integer; function Add(a, b: integer): integer; begin return a + b; end; begin x := Add(2, 3); writeln(x); end.",
             "", "5\n"
         },
         {
-            """
-            program DefaultResult;
-            var x: integer;
-            function F(): integer;
-            begin
-                writeln(1);
-            end;
-            begin
-                x := F();
-                writeln(x);
-            end.
-            """,
+            "program DefaultResult; var x: integer; function F(): integer; begin writeln(1); end; begin x := F(); writeln(x); end.",
             "", "1\n0\n"
         },
         {
             "program CircleSquare;var radius: integer; function Square(x: integer): integer; begin return x * x; end; begin radius := read(); writeln(3 * Square(radius)); end.",
-            "5",
-            "75\n"
+            "5", "75\n"
         },
         {
-            "program RectSquare; var width, height, square: integer; procedure Square(); begin square := width * height; end; begin width := read(); height := read(); Square(); writeln(square); end.",
-            "4 5",
-            "20\n"
+            "program RectSquare; var width, height, square: integer; procedure RectangleSquare(); begin square := width * height; return; end; begin width := read(); height := read(); RectangleSquare(); writeln(square); end.",
+            "4 5", "20\n"
         },
+        {
+            "program Test; function F(): integer; var temp: integer; begin temp := 5; return temp; end; begin writeln(F()); end.",
+            "", "5\n"
+        },
+        {
+            "program Test; procedure PrintValue(x: integer); begin writeln(x); end; begin PrintValue(2 + 3); end.", "",
+            "5\n"
+        },
+        {
+            "program ArgumentOrder; function Diff(a, b: integer): integer; begin return a - b; end; begin writeln(Diff(read(), read())); end.",
+            "5 2", "3\n"
+        },
+        {
+            """
+            program LocalScopeTest;
+            var x: integer;
+
+            function GlobalValue(): integer;
+            begin
+                return x;
+            end;
+
+            procedure ShowValues(x: integer);
+            var calls: integer;
+            begin
+                calls := calls + 1;
+                x := x + calls;
+                writeln(x);
+                writeln(GlobalValue());
+            end;
+
+            begin
+                x := 5;
+                ShowValues(x);
+                ShowValues(x);
+                writeln(x);
+            end.
+            """,
+            "", "6\n5\n6\n5\n5\n"
+        },
+        { "program VariadicFunctions; begin writeln(min(10, 5, -3)); writeln(max(1, 2, 9)); end.", "", "-3\n9\n" },
     };
 
     [Theory]
@@ -145,14 +159,87 @@ public class InterpreterTests
         { "program Test; begin write(7);", "Expected End", "" },
         { "program Test; begin var end.", "Expected a statement, found Var", "" },
         { "program Test; begin / end.", "Lexical error", "" },
-        { "program Test;\nvar x: boolean;\nbegin end.", "Expected Integer, found Boolean at line 2, column 7", "" },
+        { "program Test;\nvar x: type;\nbegin end.", "Expected Integer, found Identifier at line 2, column 7", "" },
         {
             "program Test;\nvar x: integer;\nX: integer;\nbegin end.",
             "Name 'x' is already declared at line 3, column 0", ""
         },
         { "program Test;\nbegin write(1); writeln(test); end.", "Unknown variable 'test' at line 2, column 24", "" },
-        { "program Test;\nbegin test := 5; end.", "Unknown variable 'test' at line 2, column 6", "" },
         { "program Test; begin writeln(1); writeln(1 div 0); end.", "Division by zero", "1\n" },
+        { "program Test;\nbegin return; end.", "Return is only allowed in subprogram at line 2, column 6", "" },
+        { "program Test; procedure P(); begin return 5; end; begin end.", "Procedure return cannot have a value", "" },
+        {
+            "program Test; function F(): integer; begin return; end; begin end.", "Function return requires a value", ""
+        },
+        {
+            "program Test; procedure P(); begin end; begin writeln(P()); end.",
+            "Procedure 'p' cannot be used in an expression", ""
+        },
+        {
+            "program Test; function F(): integer; begin return 1; end; begin F(); end.",
+            "Function 'f' cannot be called as a statement", ""
+        },
+        { "program Test; var x: integer; begin x(); end.", "Name 'x' is not a subprogram", "" },
+        {
+            "program Test; function F(): integer; begin return 1; end; begin writeln(F); end.",
+            "Name 'f' is not a variable", ""
+        },
+        {
+            "program Test; procedure P(a: integer); begin end; begin P(1, 2); end.",
+            "Procedure 'p' expects 1 argument(s), got 2", ""
+        },
+        { "program Test; begin writeln(abs(1, 2)); end.", "Function 'abs' expects 1 argument(s), got 2", "" },
+        { "program Test; begin writeln(min(1)); end.", "Function 'min' expects at least 2 argument(s), got 1", "" },
+        { "program Test; var abs: integer; begin end.", "Name 'abs' is already declared", "" },
+        { "program Test; begin writeln(Func()); end.", "Unknown function 'func'", "" },
+        { "program Test; begin Proc(); end.", "Unknown procedure 'proc'", "" },
+        { "program Test; begin writeln(7); missing := 1; end.", "Unknown variable 'missing'", "" },
+        { "program Test; begin writeln(7); writeln(abs); end.", "Name 'abs' is not a variable", "" },
+        {
+            "program Test; function F(): integer; begin return 1; end; begin writeln(7); F := 2; end.",
+            "Name 'f' is not a variable", ""
+        },
+        {
+            """
+            program ForwardCall;
+
+            function First(): integer;
+            begin
+                return Second();
+            end;
+
+            function Second(): integer;
+            begin
+                return 2;
+            end;
+
+            begin
+                writeln(First());
+            end.
+            """,
+            "Unknown function 'second'", ""
+        },
+        {
+            """
+            program BehindCall;
+
+            function Value(): integer;
+            begin
+                return 10;
+            end;
+
+            procedure ShowValue();
+            var value: integer;
+            begin
+                writeln(Value());
+            end;
+
+            begin
+                ShowValue();
+            end.
+            """,
+            "Name 'value' is not a subprogram", ""
+        },
     };
 
     [Theory]

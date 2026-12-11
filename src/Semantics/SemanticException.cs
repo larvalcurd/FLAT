@@ -5,7 +5,7 @@ using Lexer;
 namespace Semantics;
 
 [SuppressMessage(
-    "Roslynator",
+    "Roslyn",
     "RCS1194:Implement exception constructors",
     Justification = "Семантическая ошибка всегда имеет позицию")]
 public class SemanticException(string message, SourcePosition position)

@@ -1,6 +1,4 @@
-﻿using System.Reflection.Emit;
-
-namespace VM;
+﻿namespace VM;
 
 /// <summary>
 /// Стековая виртуальная машина для MicroPascal.
@@ -70,7 +68,7 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
 
             case OpCodes.Push:
                 {
-                    _stack.Push(instruction.GetOperandAsInt()); // ?? throw new VmException("Operand is null"));
+                    _stack.Push(instruction.GetOperandAsInt());
                     break;
                 }
 
