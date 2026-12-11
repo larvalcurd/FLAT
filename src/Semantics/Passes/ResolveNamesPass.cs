@@ -1,6 +1,7 @@
 ﻿using Ast;
 using Ast.Declarations;
 using Ast.Expressions;
+using Ast.Statements;
 
 using Lexer;
 
@@ -10,44 +11,63 @@ namespace Semantics.Passes;
 
 public class ResolveNamesPass(SymbolsTable symbolsTable) : AbstractPass
 {
-    private readonly SymbolsTable _symbolsTable = symbolsTable;
+    private readonly Dictionary<FunctionCallExpression, Declaration?> _callDeclarations = [];
 
     public override void Visit(ProgramNode node)
     {
-        _symbolsTable.Clear();
+        symbolsTable.Clear();
+        _callDeclarations.Clear();
         base.Visit(node);
     }
 
     public override void Visit(FunctionDeclaration node)
     {
-        _symbolsTable.Declare(node.Name, node);
-        _symbolsTable.EnterCurrFunction(node);
+        symbolsTable.Declare(node.Name, node);
+        symbolsTable.EnterCurrFunction(node);
         base.Visit(node);
-        _symbolsTable.ExitCurrFunction();
+        symbolsTable.ExitCurrFunction();
     }
 
     public override void Visit(VariableDeclaration node)
     {
-        _symbolsTable.Declare(node.Name, node);
+        symbolsTable.Declare(node.Name, node);
     }
 
     public override void Visit(VariableAccessExpression node)
     {
         RequireVariable(node.Name, node.Position);
+    }
+
+    public override void Visit(AssignmentStatement node)
+    {
+        RequireVariable(node.Name, node.Position);
         base.Visit(node);
+    }
+
+    public override void Visit(FunctionCallExpression node)
+    {
+        _callDeclarations[node] = symbolsTable.FindDeclaration(node.Name);
+        base.Visit(node);
+    }
+
+    internal Declaration? GetCallDeclaration(FunctionCallExpression node)
+    {
+        return _callDeclarations[node];
     }
 
     private void RequireVariable(string name, SourcePosition position)
     {
-        Declaration? declaration = _symbolsTable.FindDeclaration(name);
+        Declaration? declaration = symbolsTable.FindDeclaration(name);
+        if (declaration is VariableDeclaration)
+        {
+            return;
+        }
+
         if (declaration == null && SymbolsTable.GetBuiltinArity(name) == null)
         {
             throw new SemanticException($"Unknown variable '{name}'", position);
         }
 
-        if (declaration != null && declaration is not VariableDeclaration)
-        {
-            throw new SemanticException($"Name '{name}' is not a variable", position);
-        }
+        throw new SemanticException($"Name '{name}' is not a variable", position);
     }
 }

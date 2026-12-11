@@ -12,11 +12,12 @@ public class SemanticsChecker
     public SemanticsChecker()
     {
         SymbolsTable symbols = new();
+        ResolveNamesPass resolveNames = new(symbols);
         _passes =
         [
-            new ResolveNamesPass(symbols),
+            resolveNames,
             new ReturnCheckPass(),
-            new CallCheckPass(symbols),
+            new CallCheckPass(resolveNames),
         ];
     }
 

@@ -6,10 +6,8 @@ using Semantics.Symbols;
 
 namespace Semantics.Passes;
 
-public class CallCheckPass(SymbolsTable symbols) : AbstractPass
+public class CallCheckPass(ResolveNamesPass resolveNames) : AbstractPass
 {
-    private readonly SymbolsTable _symbols = symbols;
-
     public override void Visit(FunctionCallExpression node)
     {
         base.Visit(node);
@@ -27,7 +25,7 @@ public class CallCheckPass(SymbolsTable symbols) : AbstractPass
 
     private void CheckCall(FunctionCallExpression node, bool usedAsExpression)
     {
-        Declaration? declaration = _symbols.FindDeclaration(node.Name);
+        Declaration? declaration = resolveNames.GetCallDeclaration(node);
         if (declaration is FunctionDeclaration function)
         {
             CheckCallKind(node, usedAsExpression, function.ReturnsValue);
@@ -43,7 +41,6 @@ public class CallCheckPass(SymbolsTable symbols) : AbstractPass
         (int Count, bool AtLeast)? arity = SymbolsTable.GetBuiltinArity(node.Name);
         if (arity != null)
         {
-            bool atLeast = arity.Value.AtLeast;
             CheckCallKind(node, usedAsExpression, returnsValue: true);
             CheckArgumentCount(node, arity.Value.Count, arity.Value.AtLeast, returnsValue: true);
             return;
