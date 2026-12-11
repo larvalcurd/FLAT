@@ -1,9 +1,4 @@
 using Ast;
-using Ast.Declarations;
-using Ast.Expressions;
-using Ast.Statements;
-
-using Lexer;
 
 using Semantics.Passes;
 using Semantics.Symbols;
@@ -22,6 +17,7 @@ public class SemanticsChecker
             new ResolveNamesPass(symbols),
             new ReturnCheckPass(),
             new CallCheckPass(symbols),
+            new VariableCheckPass(symbols)
         ];
     }
 

@@ -1,9 +1,5 @@
 ﻿using Ast;
 using Ast.Declarations;
-using Ast.Expressions;
-
-using Lexer;
-
 using Semantics.Symbols;
 
 namespace Semantics.Passes;
@@ -29,25 +25,5 @@ public class ResolveNamesPass(SymbolsTable symbolsTable) : AbstractPass
     public override void Visit(VariableDeclaration node)
     {
         _symbolsTable.Declare(node.Name, node);
-    }
-
-    public override void Visit(VariableAccessExpression node)
-    {
-        RequireVariable(node.Name, node.Position);
-        base.Visit(node);
-    }
-
-    private void RequireVariable(string name, SourcePosition position)
-    {
-        Declaration? declaration = _symbolsTable.FindDeclaration(name);
-        if (declaration == null && SymbolsTable.GetBuiltinArity(name) == null)
-        {
-            throw new SemanticException($"Unknown variable '{name}'", position);
-        }
-
-        if (declaration != null && declaration is not VariableDeclaration)
-        {
-            throw new SemanticException($"Name '{name}' is not a variable", position);
-        }
     }
 }
