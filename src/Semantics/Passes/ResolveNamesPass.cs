@@ -50,7 +50,7 @@ public class ResolveNamesPass(SymbolsTable symbolsTable) : AbstractPass
         base.Visit(node);
     }
 
-    internal Declaration? GetCallDeclaration(FunctionCallExpression node)
+    public Declaration? GetCallDeclaration(FunctionCallExpression node)
     {
         return _callDeclarations[node];
     }
@@ -58,16 +58,14 @@ public class ResolveNamesPass(SymbolsTable symbolsTable) : AbstractPass
     private void RequireVariable(string name, SourcePosition position)
     {
         Declaration? declaration = symbolsTable.FindDeclaration(name);
-        if (declaration is VariableDeclaration)
+        switch (declaration)
         {
-            return;
+            case VariableDeclaration:
+                return;
+            case null when SymbolsTable.GetBuiltinArity(name) == null:
+                throw new SemanticException($"Unknown variable '{name}'", position);
+            default:
+                throw new SemanticException($"Name '{name}' is not a variable", position);
         }
-
-        if (declaration == null && SymbolsTable.GetBuiltinArity(name) == null)
-        {
-            throw new SemanticException($"Unknown variable '{name}'", position);
-        }
-
-        throw new SemanticException($"Name '{name}' is not a variable", position);
     }
 }
