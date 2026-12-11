@@ -110,33 +110,32 @@ public class InterpreterTests
         {
             """
             program LocalScopeTest;
-                        var x: integer;
-                        function GlobalValue(): integer;
-                        begin
-                            return x;
-                        end;
-                        procedure ShowValues(x: integer);
-                        var calls: integer;
-                        begin
-                            calls := calls + 1;
-                            x := x + calls;
-                            writeln(x);
-                            writeln(GlobalValue());
-                        end;
-                        begin
-                            x := 5;
-                            ShowValues(x);
-                            ShowValues(x);
-                            writeln(x);
-                        end.
-                        
+            var x: integer;
+
+            function GlobalValue(): integer;
+            begin
+                return x;
+            end;
+
+            procedure ShowValues(x: integer);
+            var calls: integer;
+            begin
+                calls := calls + 1;
+                x := x + calls;
+                writeln(x);
+                writeln(GlobalValue());
+            end;
+
+            begin
+                x := 5;
+                ShowValues(x);
+                ShowValues(x);
+                writeln(x);
+            end.
             """,
             "", "6\n5\n6\n5\n5\n"
         },
-        {
-            "program VariadicFunctions; begin writeln(min(10, 5, -3)); writeln(max(1, 2, 9)); end.",
-            "", "-3\n9\n"
-        },
+        { "program VariadicFunctions; begin writeln(min(10, 5, -3)); writeln(max(1, 2, 9)); end.", "", "-3\n9\n" },
     };
 
     [Theory]
@@ -203,17 +202,17 @@ public class InterpreterTests
         {
             """
             program ForwardCall;
-            
+
             function First(): integer;
             begin
                 return Second();
             end;
-            
+
             function Second(): integer;
             begin
                 return 2;
             end;
-            
+
             begin
                 writeln(First());
             end.
@@ -223,18 +222,18 @@ public class InterpreterTests
         {
             """
             program BehindCall;
-            
+
             function Value(): integer;
             begin
                 return 10;
             end;
-            
+
             procedure ShowValue();
             var value: integer;
             begin
                 writeln(Value());
             end;
-            
+
             begin
                 ShowValue();
             end.
