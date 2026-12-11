@@ -11,5 +11,4 @@ namespace CodeGeneration;
 public class CodegenException(string message, SourcePosition position)
     : Exception($"{message} at line {position.Line}, column {position.Column}")
 {
-    public SourcePosition Position { get; } = position;
 }
