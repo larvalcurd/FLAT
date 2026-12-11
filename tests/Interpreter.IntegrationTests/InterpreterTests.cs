@@ -104,51 +104,37 @@ public class InterpreterTests
             "5\n"
         },
         {
-            """
-            program ArgumentOrder;
-            function Diff(a, b: integer): integer;
-            begin
-                return a - b;
-            end;
-            begin
-                writeln(Diff(read(), read()));
-            end.
-            """,
+            "program ArgumentOrder; function Diff(a, b: integer): integer; begin return a - b; end; begin writeln(Diff(read(), read())); end.",
             "5 2", "3\n"
         },
         {
             """
             program LocalScopeTest;
-            var x: integer;
-            function GlobalValue(): integer;
-            begin
-                return x;
-            end;
-            procedure ShowValues(x: integer);
-            var calls: integer;
-            begin
-                calls := calls + 1;
-                x := x + calls;
-                writeln(x);
-                writeln(GlobalValue());
-            end;
-            begin
-                x := 5;
-                ShowValues(x);
-                ShowValues(x);
-                writeln(x);
-            end.
+                        var x: integer;
+                        function GlobalValue(): integer;
+                        begin
+                            return x;
+                        end;
+                        procedure ShowValues(x: integer);
+                        var calls: integer;
+                        begin
+                            calls := calls + 1;
+                            x := x + calls;
+                            writeln(x);
+                            writeln(GlobalValue());
+                        end;
+                        begin
+                            x := 5;
+                            ShowValues(x);
+                            ShowValues(x);
+                            writeln(x);
+                        end.
+                        
             """,
             "", "6\n5\n6\n5\n5\n"
         },
         {
-            """
-            program VariadicFunctions;
-            begin
-                writeln(min(10, 5, -3));
-                writeln(max(1, 2, 9));
-            end.
-            """,
+            "program VariadicFunctions; begin writeln(min(10, 5, -3)); writeln(max(1, 2, 9)); end.",
             "", "-3\n9\n"
         },
     };
