@@ -17,7 +17,6 @@ public class SemanticsChecker
             new ResolveNamesPass(symbols),
             new ReturnCheckPass(),
             new CallCheckPass(symbols),
-            new VariableCheckPass(symbols)
         ];
     }
 
