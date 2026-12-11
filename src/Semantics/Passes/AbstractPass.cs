@@ -5,7 +5,7 @@ using Ast.Statements;
 
 namespace Semantics.Passes;
 
-public class AbstractPass : IAstVisitor
+public abstract class AbstractPass : IAstVisitor
 {
     public virtual void Visit(ProgramNode node)
     {
