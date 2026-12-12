@@ -1,13 +1,15 @@
-﻿namespace VM;
+﻿using VM.Values;
+
+namespace VM;
 
 public class OutputWriter(TextWriter output)
 {
-    public void Write(int value)
+    public void Write(Value value)
     {
         output.Write(value);
     }
 
-    public void WriteLine(int value)
+    public void WriteLine(Value value)
     {
         output.Write(value);
         output.Write('\n');

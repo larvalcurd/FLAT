@@ -40,9 +40,9 @@ public class VariablesTable(VariablesTable? parent = null)
     /// Получает значение переменной по имени
     /// </summary>
     /// <exception cref="VmException">Выбрасывается, если переменной не существует</exception>
-    public int GetVariable(string name)
+    public Value GetVariable(string name)
     {
-        if (_variables.TryGetValue(name, out Value value))
+        if (_variables.TryGetValue(name, out Value? value) && value != null)
         {
             return value;
         }
@@ -54,7 +54,7 @@ public class VariablesTable(VariablesTable? parent = null)
     /// Присваивает значение переменной по имени
     /// </summary>
     /// <exception cref="VmException">Выбрасывается, если переменной не существует</exception>
-    public void AssignVariable(string variableName, int value)
+    public void AssignVariable(string variableName, Value value)
     {
         if (!TryAssignVariable(variableName, value))
         {
@@ -62,7 +62,7 @@ public class VariablesTable(VariablesTable? parent = null)
         }
     }
 
-    private bool TryAssignVariable(string variableName, int value)
+    private bool TryAssignVariable(string variableName, Value value)
     {
         if (!_variables.ContainsKey(variableName))
         {
@@ -72,4 +72,4 @@ public class VariablesTable(VariablesTable? parent = null)
         _variables[variableName] = value;
         return true;
     }
-}   
+}
