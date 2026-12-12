@@ -70,6 +70,11 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
 
             case OpCodes.Push:
                 {
+                    if (instruction.Operand.IsNull())
+                    {
+                        throw new VmException("Operand is null");
+                    }
+
                     _stack.Push(instruction.Operand);
                     break;
                 }
@@ -316,7 +321,7 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
     {
         Value b = Pop();
         Value a = Pop();
-        _stack.Push(new Value(op(a, b)));
+        _stack.Push(new Value(op(a, b) ? 1 : 0));
     }
 
     /// <summary>

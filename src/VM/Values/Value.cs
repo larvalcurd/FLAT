@@ -32,6 +32,15 @@ public class Value(object? value) : IEquatable<Value>
         return (string)(_value ?? throw new VmException("The _value cannot be cast like string"));
     }
 
+    public bool IsNull()
+    {
+        return _value switch
+        {
+            null => true,
+            _ => false,
+        };
+    }
+
     public bool Equals(Value? other)
     {
         if (other is null)
