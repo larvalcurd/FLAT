@@ -70,115 +70,120 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
 
             case OpCodes.Push:
                 {
-                    _stack.Push(instruction.GetOperandAsInt());
+                    _stack.Push(instruction.Operand);
                     break;
                 }
 
             case OpCodes.Add:
                 {
-                    Binary((a, b) => a + b);
+                    Binary((a, b) => new Value(a.AsInt() + b.AsInt()));
                     break;
                 }
 
             case OpCodes.Sub:
                 {
-                    Binary((a, b) => a - b);
+                    Binary((a, b) => new Value(a.AsInt() - b.AsInt()));
                     break;
                 }
 
             case OpCodes.Mul:
                 {
-                    Binary((a, b) => a * b);
+                    Binary((a, b) => new Value(a.AsInt() * b.AsInt()));
                     break;
                 }
 
             case OpCodes.Div:
                 {
-                    Binary((a, b) => b == 0 ? throw new VmException("Division by zero") : a / b);
+                    Binary((a, b) => b.AsInt() == 0 ? throw new VmException("Division by zero") : new Value(a.AsInt() / b.AsInt()));
                     break;
                 }
 
             case OpCodes.Mod:
                 {
-                    Binary((a, b) => b == 0 ? throw new VmException("Division by zero") : a % b);
+                    Binary((a, b) => b.AsInt() == 0 ? throw new VmException("Division by zero") : new Value(a.AsInt() % b.AsInt()));
                     break;
                 }
 
             case OpCodes.Neg:
                 {
-                    _stack.Push(-Pop());
+                    Value value = _stack.Pop();
+                    _stack.Push(new Value(-value.AsInt()));
                     break;
                 }
 
             case OpCodes.Eq:
                 {
-                    Compare((a, b) => a == b);
+                    Compare((a, b) => a.Equals(b));
                     break;
                 }
 
             case OpCodes.Ne:
                 {
-                    Compare((a, b) => a != b);
+                    Compare((a, b) => a.Equals(b));
                     break;
                 }
 
             case OpCodes.Lt:
                 {
-                    Compare((a, b) => a < b);
+                    Compare((a, b) => a.AsInt() < b.AsInt());
                     break;
                 }
 
             case OpCodes.Le:
                 {
-                    Compare((a, b) => a <= b);
+                    Compare((a, b) => a.AsInt() <= b.AsInt());
                     break;
                 }
 
             case OpCodes.Gt:
                 {
-                    Compare((a, b) => a > b);
+                    Compare((a, b) => a.AsInt() > b.AsInt());
                     break;
                 }
 
             case OpCodes.Ge:
                 {
-                    Compare((a, b) => a >= b);
+                    Compare((a, b) => a.AsInt() >= b.AsInt());
                     break;
                 }
 
             case OpCodes.And:
                 {
-                    Binary((a, b) => a & b);
+                    Binary((a, b) => new Value(a.AsInt() & b.AsInt()));
                     break;
                 }
 
             case OpCodes.Or:
                 {
-                    Binary((a, b) => a | b);
+                    Binary((a, b) => new Value(a.AsInt() | b.AsInt()));
                     break;
                 }
 
             case OpCodes.Not:
                 {
-                    _stack.Push(~Pop());
+                    _stack.Push(new Value(~Pop().AsInt()));
                     break;
                 }
 
             case OpCodes.Abs:
                 {
-                    _stack.Push(Math.Abs(Pop()));
+                    _stack.Push(new Value(Math.Abs(Pop().AsInt())));
                     break;
                 }
 
             case OpCodes.Min:
                 {
-                    Arbitrary(Math.Min, instruction.GetOperandAsInt());
+                    Arbitrary(
+                        (a, b) => new Value(Math.Min(a.AsInt(), b.AsInt())),
+                        instruction.Operand.AsInt());
                     break;
                 }
 
             case OpCodes.Max:
                 {
-                    Arbitrary(Math.Max, instruction.GetOperandAsInt());
+                    Arbitrary(
+                        (a, b) => new Value(Math.Max(a.AsInt(), b.AsInt())),
+                        instruction.Operand.AsInt());
                     break;
                 }
 
@@ -208,21 +213,21 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
 
             case OpCodes.DefineVar:
                 {
-                    _variables!.DefineVariable(instruction.GetOperandAsString(), 0);
+                    _variables!.DefineVariable(instruction.Operand.AsString(), new Value(0));
                     break;
                 }
 
             case OpCodes.StoreVar:
                 {
-                    string varName = instruction.GetOperandAsString();
+                    string varName = instruction.Operand.AsString();
                     _variables!.AssignVariable(varName, Pop());
                     break;
                 }
 
             case OpCodes.LoadVar:
                 {
-                    string varName = instruction.GetOperandAsString();
-                    int value = _variables!.GetVariable(varName);
+                    string varName = instruction.Operand.AsString();
+                    Value value = _variables!.GetVariable(varName);
                     _stack.Push(value);
                     break;
                 }
@@ -233,7 +238,7 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
                         _ip,
                         _variables
                         ));
-                    _ip = instruction.GetOperandAsInt();
+                    _ip = instruction.Operand.AsInt();
                     break;
                 }
 
@@ -252,7 +257,7 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
 
             case OpCodes.PushVars:
                 {
-                    int varTableDepth = instruction.GetOperandAsInt();
+                    int varTableDepth = instruction.Operand.AsInt();
                     VariablesTable? parent = (varTableDepth != 0) ? _variables!.GetAncestor(varTableDepth) : null;
                     _variables = new VariablesTable(parent);
                     break;
@@ -273,10 +278,10 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
     /// Обертка для бинарных операций.
     /// </summary>
     /// <param name="op">Передаваемая операция вместе с операндами</param>
-    private void Binary(Func<int, int, int> op)
+    private void Binary(Func<Value, Value, Value> op)
     {
-        int b = Pop();
-        int a = Pop();
+        Value b = Pop();
+        Value a = Pop();
         _stack.Push(op(a, b));
     }
 
@@ -286,14 +291,14 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
     /// <param name="op">Операция</param>
     /// <param name="count">Количество операндов</param>
     /// <exception cref="VmException">Выбрасывается, если в операции передано количество операндов меньше 2</exception>
-    private void Arbitrary(Func<int, int, int> op, int count)
+    private void Arbitrary(Func<Value, Value, Value> op, int count)
     {
         if (count < 2)
         {
             throw new VmException("Operation with arbitrary count of arguments requires at least 2 argument");
         }
 
-        int result = Pop();
+        Value result = Pop();
 
         for (int i = 1; i < count; i++)
         {
@@ -307,11 +312,11 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
     /// Обертка для операций сравнения.
     /// </summary>
     /// <param name="op">Передаваемая операция вместе с операндами</param>
-    private void Compare(Func<int, int, bool> op)
+    private void Compare(Func<Value, Value, bool> op)
     {
-        int b = Pop();
-        int a = Pop();
-        _stack.Push(op(a, b) ? 1 : 0);
+        Value b = Pop();
+        Value a = Pop();
+        _stack.Push(new Value(op(a, b)));
     }
 
     /// <summary>
@@ -319,7 +324,7 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
     /// </summary>
     /// <returns>Значение с вершины стека</returns>
     /// <exception cref="VmException">Исключение возникает в случае попытки извлечь значение из пустого стека </exception>
-    private int Pop()
+    private Value Pop()
     {
         return _stack.Count == 0 ? throw new VmException("Stack is empty") : _stack.Pop();
     }

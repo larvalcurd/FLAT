@@ -1,12 +1,14 @@
-﻿namespace VM;
+﻿using VM.Values;
+
+namespace VM;
 
 public class InputReader(TextReader input)
 {
-    public int ReadInt() => ReadIntCore(out _);
+    public Value ReadInt() => ReadIntCore(out _);
 
-    public int ReadlnInt()
+    public Value ReadlnInt()
     {
-        int value = ReadIntCore(out bool isLineEnd);
+        Value value = ReadIntCore(out bool isLineEnd);
         if (!isLineEnd)
         {
             SkipToEndOfLine();
@@ -15,7 +17,7 @@ public class InputReader(TextReader input)
         return value;
     }
 
-    private int ReadIntCore(out bool isLineEnd)
+    private Value ReadIntCore(out bool isLineEnd)
     {
         int ch = GetFirstNotWhiteSpaceSymbol();
 
@@ -56,7 +58,7 @@ public class InputReader(TextReader input)
         }
 
         isLineEnd = ch is -1 or '\n' or '\r';
-        return isNegative ? -(int)acc : (int)acc;
+        return isNegative ? new Value(-(int)acc) : new Value((int)acc);
     }
 
     private int GetFirstNotWhiteSpaceSymbol()
