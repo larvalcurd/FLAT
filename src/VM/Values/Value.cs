@@ -1,8 +1,8 @@
 ﻿namespace VM.Values;
 
-public class Value(object value) : IEquatable<Value>
+public class Value(object? value)
 {
-    private readonly object _value = value;
+    private readonly object? _value = value;
 
     public bool IsInt()
     {
@@ -15,7 +15,7 @@ public class Value(object value) : IEquatable<Value>
 
     public int AsInt()
     {
-        return (int)(_value ?? throw new VmException("The value cannot be cast like integer"));
+        return (int)(_value ?? throw new VmException("The _value cannot be cast like integer"));
     }
 
     public bool IsString()
@@ -29,7 +29,7 @@ public class Value(object value) : IEquatable<Value>
 
     public string AsString()
     {
-        return (string)(_value ?? throw new VmException("The value cannot be cast like string"));
+        return (string)(_value ?? throw new VmException("The _value cannot be cast like string"));
     }
 
     public bool Equals(Value? other)
@@ -43,6 +43,7 @@ public class Value(object value) : IEquatable<Value>
         {
             string s => other.AsString() == s,
             int i => other.AsInt() == i,
+            null => other._value == null,
             _ => throw new VmException("The value type is not supported"),
         };
     }
@@ -59,10 +60,10 @@ public class Value(object value) : IEquatable<Value>
 
     // public override string ToString()
     // {
-    //     return value switch
+    //     return _value switch
     //     {
     //         null => "null",
-    //         _ => value.ToString()!,
+    //         _ => _value.ToString()!,
     //     };
     // }
 }
