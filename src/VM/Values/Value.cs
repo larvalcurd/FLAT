@@ -1,6 +1,6 @@
 ﻿namespace VM.Values;
 
-public class Value(object? value)
+public class Value(object? value) : IEquatable<Value>
 {
     private readonly object? _value = value;
 
@@ -48,22 +48,22 @@ public class Value(object? value)
         };
     }
 
-    // public override bool Equals(object? obj)
-    // {
-    //     return Equals(obj as Value);
-    // }
+    public override bool Equals(object? obj)
+    {
+        return Equals(obj as Value);
+    }
 
-    // public override int GetHashCode()
-    // {
-    //     return _value.GetHashCode();
-    // }
+    public override int GetHashCode()
+    {
+        return _value!.GetHashCode();
+    }
 
-    // public override string ToString()
-    // {
-    //     return _value switch
-    //     {
-    //         null => "null",
-    //         _ => _value.ToString()!,
-    //     };
-    // }
+    public override string ToString()
+    {
+        return _value switch
+        {
+            null => "null",
+            _ => _value.ToString()!,
+        };
+    }
 }

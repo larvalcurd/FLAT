@@ -119,7 +119,7 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
 
             case OpCodes.Ne:
                 {
-                    Compare((a, b) => a.Equals(b));
+                    Compare((a, b) => !a.Equals(b));
                     break;
                 }
 
