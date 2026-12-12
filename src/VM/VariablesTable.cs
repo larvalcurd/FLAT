@@ -1,8 +1,10 @@
-﻿namespace VM;
+﻿using VM.Values;
+
+namespace VM;
 
 public class VariablesTable(VariablesTable? parent = null)
 {
-    private readonly Dictionary<string, int> _variables = [];
+    private readonly Dictionary<string, Value?> _variables = [];
     private readonly int _depth = (parent?._depth ?? 0) + 1;
 
     public VariablesTable? Parent { get; } = parent;
@@ -26,7 +28,7 @@ public class VariablesTable(VariablesTable? parent = null)
     /// Объявляет переменную с указанным именем и начальным значением
     /// </summary>
     /// <exception cref="VmException">Выбрасывается, если переменная уже объявлена в таблице переменных</exception>
-    public void DefineVariable(string variableName, int value)
+    public void DefineVariable(string variableName, Value value)
     {
         if (!_variables.TryAdd(variableName, value))
         {
@@ -40,7 +42,7 @@ public class VariablesTable(VariablesTable? parent = null)
     /// <exception cref="VmException">Выбрасывается, если переменной не существует</exception>
     public int GetVariable(string name)
     {
-        if (_variables.TryGetValue(name, out int value))
+        if (_variables.TryGetValue(name, out Value value))
         {
             return value;
         }
@@ -70,4 +72,4 @@ public class VariablesTable(VariablesTable? parent = null)
         _variables[variableName] = value;
         return true;
     }
-}
+}   

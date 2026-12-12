@@ -1,4 +1,6 @@
-﻿namespace VM;
+﻿using VM.Values;
+
+namespace VM;
 
 /// <summary>
 /// Стековая виртуальная машина для MicroPascal.
@@ -23,7 +25,7 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
     /// <summary>
     /// Стек для вычислений
     /// </summary>
-    private readonly Stack<int> _stack = new();
+    private readonly Stack<Value> _stack = new();
 
     /// <summary>
     /// Хранилище переменных
@@ -40,7 +42,7 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
     /// </summary>
     private int _ip;
 
-    public IReadOnlyList<int> StackSnapshot => [.. _stack];
+    public IReadOnlyList<Value> StackSnapshot => [.. _stack];
 
     public void Run()
     {
