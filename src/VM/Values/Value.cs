@@ -1,11 +1,12 @@
 ﻿namespace VM.Values;
 
-// Значение времени выполнения
-public class Value(object? value) : IEquatable<Value>
+public class Value(object value) : IEquatable<Value>
 {
+    private readonly object _value = value;
+
     public bool IsInt()
     {
-        return value switch
+        return _value switch
         {
             int => true,
             _ => false,
@@ -14,12 +15,12 @@ public class Value(object? value) : IEquatable<Value>
 
     public int AsInt()
     {
-        return (int)(value ?? throw new VmException("The value cannot be cast like integer"));
+        return (int)(_value ?? throw new VmException("The value cannot be cast like integer"));
     }
 
     public bool IsString()
     {
-        return value switch
+        return _value switch
         {
             string => true,
             _ => false,
@@ -28,6 +29,40 @@ public class Value(object? value) : IEquatable<Value>
 
     public string AsString()
     {
-        return (string)(value ?? throw new VmException("The value cannot be cast like string"));
+        return (string)(_value ?? throw new VmException("The value cannot be cast like string"));
     }
+
+    public bool Equals(Value? other)
+    {
+        if (other is null)
+        {
+            return false;
+        }
+
+        return _value switch
+        {
+            string s => other.AsString() == s,
+            int i => other.AsInt() == i,
+            _ => throw new VmException("The value type is not supported"),
+        };
+    }
+
+    // public override bool Equals(object? obj)
+    // {
+    //     return Equals(obj as Value);
+    // }
+
+    // public override int GetHashCode()
+    // {
+    //     return _value.GetHashCode();
+    // }
+
+    // public override string ToString()
+    // {
+    //     return value switch
+    //     {
+    //         null => "null",
+    //         _ => value.ToString()!,
+    //     };
+    // }
 }
