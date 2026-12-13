@@ -15,7 +15,7 @@ public class Value(object? value) : IEquatable<Value>
 
     public int AsInt()
     {
-        return (int)(_value ?? throw new VmException("The _value cannot be cast like integer"));
+        return (int)(_value ?? throw new VmException("The value cannot be cast like integer"));
     }
 
     public bool IsString()
@@ -29,7 +29,35 @@ public class Value(object? value) : IEquatable<Value>
 
     public string AsString()
     {
-        return (string)(_value ?? throw new VmException("The _value cannot be cast like string"));
+        return (string)(_value ?? throw new VmException("The value cannot be cast like string"));
+    }
+
+    public bool IsFloat()
+    {
+        return _value switch
+        {
+            float => true,
+            _ => false,
+        };
+    }
+
+    public float AsFloat()
+    {
+        return (float)(_value ?? throw new VmException("The value cannot be cast like float"));
+    }
+
+    public bool IsBool()
+    {
+        return _value switch
+        {
+            bool => true,
+            _ => false,
+        };
+    }
+
+    public bool AsBool()
+    {
+        return (bool)(_value ?? throw new VmException("The value cannot be cast like boolean"));
     }
 
     public bool IsNull()
