@@ -81,25 +81,61 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
 
             case OpCodes.Add:
                 {
-                    Binary((a, b) => new Value(a.AsInt() + b.AsInt()));
+                    Binary((a, b) =>
+                    {
+                        OperandType opType = IsOperandSameType(a, b);
+                        return opType switch
+                        {
+                            OperandType.Int => new Value(a.AsInt() + b.AsInt()),
+                            OperandType.Float => new Value(a.AsFloat() + b.AsFloat()),
+                            _ => throw new VmException("Unsupported type in Add"),
+                        };
+                    });
                     break;
                 }
 
             case OpCodes.Sub:
                 {
-                    Binary((a, b) => new Value(a.AsInt() - b.AsInt()));
+                    Binary((a, b) =>
+                    {
+                        OperandType opType = IsOperandSameType(a, b);
+                        return opType switch
+                        {
+                            OperandType.Int => new Value(a.AsInt() - b.AsInt()),
+                            OperandType.Float => new Value(a.AsFloat() - b.AsFloat()),
+                            _ => throw new VmException("Unsupported type in Sub"),
+                        };
+                    });
                     break;
                 }
 
             case OpCodes.Mul:
                 {
-                    Binary((a, b) => new Value(a.AsInt() * b.AsInt()));
+                    Binary((a, b) =>
+                    {
+                        OperandType opType = IsOperandSameType(a, b);
+                        return opType switch
+                        {
+                            OperandType.Int => new Value(a.AsInt() * b.AsInt()),
+                            OperandType.Float => new Value(a.AsFloat() * b.AsFloat()),
+                            _ => throw new VmException("Unsupported type in Mul"),
+                        };
+                    });
                     break;
                 }
 
             case OpCodes.Div:
                 {
-                    Binary((a, b) => b.AsInt() == 0 ? throw new VmException("Division by zero") : new Value(a.AsInt() / b.AsInt()));
+                    Binary((a, b) =>
+                    {
+                        OperandType opType = IsOperandSameType(a, b);
+                        return opType switch
+                        {
+                            OperandType.Int => new Value(a.AsInt() / b.AsInt()),
+                            OperandType.Float => new Value(a.AsFloat() / b.AsFloat()),
+                            _ => throw new VmException("Unsupported type in Div"),
+                        };
+                    });
                     break;
                 }
 
@@ -332,6 +368,28 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
     private Value Pop()
     {
         return _stack.Count == 0 ? throw new VmException("Stack is empty") : _stack.Pop();
+    }
+
+    /// <summary>
+    /// Метод проверяет, являются ли оба операнда одного типа и возвращает при соответствии этот тип
+    /// </summary>
+    /// <param name="a">Операнд 1</param>
+    /// <param name="b">Операнд 2</param>
+    /// <returns>Тип, которым являются оба операнда</returns>
+    /// <exception cref="VmException">В случае, если значения имеют разные типы</exception>
+    private OperandType IsOperandSameType(Value a, Value b)
+    {
+        if (a.IsInt() && b.IsInt())
+        {
+            return OperandType.Int;
+        }
+
+        if (a.IsFloat() && b.IsFloat())
+        {
+            return OperandType.Float;
+        }
+
+        throw new VmException($"Operands must be either both integers or floats! Got {a.GetType().Name} and {b.GetType().Name}");
     }
 
     private record struct ReturnContext(

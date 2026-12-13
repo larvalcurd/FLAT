@@ -80,7 +80,8 @@ public class Value(object? value) : IEquatable<Value>
         {
             string s => other.AsString() == s,
             int i => other.AsInt() == i,
-            null => other._value == null,
+            float f => other.AsFloat() == f,
+            bool b => other.AsBool() == b,
             _ => throw new VmException("The value type is not supported"),
         };
     }
@@ -92,7 +93,7 @@ public class Value(object? value) : IEquatable<Value>
 
     public override int GetHashCode()
     {
-        return _value!.GetHashCode();
+        return _value?.GetHashCode() ?? 0;
     }
 
     public override string ToString()
@@ -100,6 +101,7 @@ public class Value(object? value) : IEquatable<Value>
         return _value switch
         {
             null => "null",
+            bool b => b ? "true" : "false",
             _ => _value.ToString()!,
         };
     }
