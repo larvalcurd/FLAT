@@ -141,7 +141,8 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
 
             case OpCodes.Mod:
                 {
-                    Binary((a, b) => b.Equals(0) ? throw new VmException("Division by zero") : new Value(a.AsInt() % b.AsInt())));
+                    Binary((a, b) =>
+                        b.Equals(0) ? throw new VmException("Division by zero") : new Value(a.AsInt() % b.AsInt());
                     break;
                 }
 
@@ -293,6 +294,34 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
                     ReturnContext context = _returnStack.Pop();
                     _ip = context.InstructionPointer;
                     _variables = context.Vars;
+                    break;
+                }
+
+            case OpCodes.Jump:
+                {
+                    _ip = instruction.Operand.AsInt();
+                    break;
+                }
+
+            case OpCodes.JumpIfTrue:
+                {
+                    Value condition = Pop();
+                    if (condition.AsInt() != 0)
+                    {
+                        _ip = instruction.Operand.AsInt();
+                    }
+
+                    break;
+                }
+
+            case OpCodes.JumpIfFalse:
+                {
+                    Value condition = Pop();
+                    if (condition.AsInt() == 0)
+                    {
+                        _ip = instruction.Operand.AsInt();
+                    }
+
                     break;
                 }
 

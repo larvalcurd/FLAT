@@ -2,11 +2,9 @@
 
 public class Value(object? value) : IEquatable<Value>
 {
-    private readonly object? _value = value;
-
     public bool IsInt()
     {
-        return _value switch
+        return value switch
         {
             int => true,
             _ => false,
@@ -15,26 +13,17 @@ public class Value(object? value) : IEquatable<Value>
 
     public int AsInt()
     {
-        return (int)(_value ?? throw new VmException("The value cannot be cast like integer"));
-    }
-
-    public bool IsString()
-    {
-        return _value switch
-        {
-            string => true,
-            _ => false,
-        };
+        return (int)(value ?? throw new VmException("The value cannot be cast like integer"));
     }
 
     public string AsString()
     {
-        return (string)(_value ?? throw new VmException("The value cannot be cast like string"));
+        return (string)(value ?? throw new VmException("The value cannot be cast like string"));
     }
 
     public bool IsFloat()
     {
-        return _value switch
+        return value switch
         {
             float => true,
             _ => false,
@@ -43,26 +32,12 @@ public class Value(object? value) : IEquatable<Value>
 
     public float AsFloat()
     {
-        return (float)(_value ?? throw new VmException("The value cannot be cast like float"));
-    }
-
-    public bool IsBool()
-    {
-        return _value switch
-        {
-            bool => true,
-            _ => false,
-        };
-    }
-
-    public bool AsBool()
-    {
-        return (bool)(_value ?? throw new VmException("The value cannot be cast like boolean"));
+        return (float)(value ?? throw new VmException("The value cannot be cast like float"));
     }
 
     public bool IsNull()
     {
-        return _value switch
+        return value switch
         {
             null => true,
             _ => false,
@@ -76,12 +51,11 @@ public class Value(object? value) : IEquatable<Value>
             return false;
         }
 
-        return _value switch
+        return value switch
         {
             string s => other.AsString() == s,
             int i => other.AsInt() == i,
             float f => other.AsFloat() == f,
-            bool b => other.AsBool() == b,
             _ => throw new VmException("The value type is not supported"),
         };
     }
@@ -93,16 +67,16 @@ public class Value(object? value) : IEquatable<Value>
 
     public override int GetHashCode()
     {
-        return _value?.GetHashCode() ?? 0;
+        return value?.GetHashCode() ?? 0;
     }
 
     public override string ToString()
     {
-        return _value switch
+        return value switch
         {
             null => "null",
             bool b => b ? "true" : "false",
-            _ => _value.ToString()!,
+            _ => value.ToString()!,
         };
     }
 }
