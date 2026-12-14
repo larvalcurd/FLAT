@@ -126,6 +126,7 @@ public class Parser
     {
         return _currentToken.Type switch
         {
+            TokenType.Begin => ParseBlock(),
             TokenType.Write => ParseWrite(TokenType.Write, false),
             TokenType.Writeln => ParseWrite(TokenType.Writeln, true),
             TokenType.Return => ParseReturn(),

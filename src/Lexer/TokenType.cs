@@ -58,4 +58,6 @@ public enum TokenType
     Semicolon,
     Dot,
     DoubleDot,
+    For,
+    To,
 }

@@ -35,6 +35,8 @@ public class LexerTests
             { "ABC", "abc" },
             { "begin1", "begin1" },
             { "writelnx", "writelnx" },
+            { "for123", "for123" },
+            { "tot", "tot" },
         };
     }
 
@@ -97,6 +99,8 @@ public class LexerTests
             { "not", TokenType.Not },
             { "div", TokenType.Div },
             { "mod", TokenType.Mod },
+            { "for", TokenType.For },
+            { "to", TokenType.To },
         };
     }
 
