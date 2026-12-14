@@ -74,31 +74,43 @@ public class InterpreterTests
         },
         { "program Test; var i, j: integer; begin if 1 = 1 then if 1 = 2 then write(1) else write(2); end.", "", "2" },
         { "program Test; var i, j: integer; begin if 1 = 2 then write(1) else write(3); end.", "", "3" },
-        {
-            "program Test; var i, j: integer; begin for i := 2 to 4 do write(i); write(5); end.",
-            "",
-            "2345"
-        },
+        { "program Test; var i, j: integer; begin for i := 2 to 4 do write(i); write(5); end.", "", "2345" },
         { "program Test; var i, j: integer; begin for i := 5 to 2 do write(0); write(i); end.", "", "5" },
         {
             "program Test; var i, j: integer; begin for i := 1 to 2 do for j := 1 to 2 do write(i * 10 + j); end.", "",
             "11122122"
         },
         {
-            "program Test; var a, b, c: integer; begin a := read(); b := read(); while b <> 0 do begin c := a mod b; a := b; b := c; end; writeln(a); end.",
+            "program GCD; var a, b, c: integer; begin a := read(); b := read(); while b <> 0 do begin c := a mod b; a := b; b := c; end; writeln(a); end.",
             "48 18", "6\n"
         },
         {
-            "program Test; var a, b, c: integer; begin a := read(); b := read(); while b <> 0 do begin c := a mod b; a := b; b := c; end; writeln(a); end.",
+            "program GCD; var a, b, c: integer; begin a := read(); b := read(); while b <> 0 do begin c := a mod b; a := b; b := c; end; writeln(a); end.",
             "7 0", "7\n"
         },
         {
-            "program Test; var a, b, c, i: integer; begin a := read(); b := read(); c := 1; for i := 1 to b do c := c * a; writeln(c); end.",
+            "program Pow; var a, b, c, i: integer; begin a := read(); b := read(); c := 1; for i := 1 to b do c := c * a; writeln(c); end.",
             "2 5", "32\n"
         },
         {
-            "program Test; var a, b, c, i: integer; begin a := read(); b := read(); c := 1; for i := 1 to b do c := c * a; writeln(c); end.",
+            "program Pow; var a, b, c, i: integer; begin a := read(); b := read(); c := 1; for i := 1 to b do c := c * a; writeln(c); end.",
             "3 0", "1\n"
+        },
+        {
+            "program IsPrime; var n, i, prime: integer; begin n := read(); prime := 1; if n < 2 then prime := 0; i := 2; while i <= n div i do begin if n mod i = 0 then prime := 0; i := i + 1; end; writeln(prime); end.",
+            "1", "0\n"
+        },
+        {
+            "program IsPrime; var n, i, prime: integer; begin n := read(); prime := 1; if n < 2 then prime := 0; i := 2; while i <= n div i do begin if n mod i = 0 then prime := 0; i := i + 1; end; writeln(prime); end.",
+            "2", "1\n"
+        },
+        {
+            "program IsPrime; var n, i, prime: integer; begin n := read(); prime := 1; if n < 2 then prime := 0; i := 2; while i <= n div i do begin if n mod i = 0 then prime := 0; i := i + 1; end; writeln(prime); end.",
+            "9", "0\n"
+        },
+        {
+            "program IsPrime; var n, i, prime: integer; begin n := read(); prime := 1; if n < 2 then prime := 0; i := 2; while i <= n div i do begin if n mod i = 0 then prime := 0; i := i + 1; end; writeln(prime); end.",
+            "17", "1\n"
         },
         { "program Test; begin end.", "", "" },
         {
