@@ -1,4 +1,4 @@
-﻿namespace VM.Values;
+﻿namespace VM;
 
 public enum OperandType
 {
