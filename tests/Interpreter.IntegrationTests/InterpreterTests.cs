@@ -67,6 +67,39 @@ public class InterpreterTests
 
     public static TheoryData<string, string, string> ValidProgramCases() => new()
     {
+        {
+            "program Test; var i, j: integer; begin if 1 = 1 then write(1) else write(2); if 1 = 2 then write(3); end.",
+            "",
+            "1"
+        },
+        { "program Test; var i, j: integer; begin if 1 = 1 then if 1 = 2 then write(1) else write(2); end.", "", "2" },
+        { "program Test; var i, j: integer; begin if 1 = 2 then write(1) else write(3); end.", "", "3" },
+        {
+            "program Test; var i, j: integer; begin for i := 2 to 4 do write(i); write(5); end.",
+            "",
+            "2345"
+        },
+        { "program Test; var i, j: integer; begin for i := 5 to 2 do write(0); write(i); end.", "", "5" },
+        {
+            "program Test; var i, j: integer; begin for i := 1 to 2 do for j := 1 to 2 do write(i * 10 + j); end.", "",
+            "11122122"
+        },
+        {
+            "program Test; var a, b, c: integer; begin a := read(); b := read(); while b <> 0 do begin c := a mod b; a := b; b := c; end; writeln(a); end.",
+            "48 18", "6\n"
+        },
+        {
+            "program Test; var a, b, c: integer; begin a := read(); b := read(); while b <> 0 do begin c := a mod b; a := b; b := c; end; writeln(a); end.",
+            "7 0", "7\n"
+        },
+        {
+            "program Test; var a, b, c, i: integer; begin a := read(); b := read(); c := 1; for i := 1 to b do c := c * a; writeln(c); end.",
+            "2 5", "32\n"
+        },
+        {
+            "program Test; var a, b, c, i: integer; begin a := read(); b := read(); c := 1; for i := 1 to b do c := c * a; writeln(c); end.",
+            "3 0", "1\n"
+        },
         { "program Test; begin end.", "", "" },
         {
             "PROGRAM Test; BEGIN WRITE(MAX(read(), ABS(-3))); WRITELN(min(readln(), 8)); WRITELN(read()); END.",
