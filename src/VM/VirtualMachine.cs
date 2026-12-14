@@ -141,7 +141,7 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
 
             case OpCodes.Mod:
                 {
-                    Binary((a, b) => b.AsInt() == 0 ? throw new VmException("Division by zero") : new Value(a.AsInt() % b.AsInt()));
+                    Binary((a, b) => b.Equals(0) ? throw new VmException("Division by zero") : new Value(a.AsInt() % b.AsInt())));
                     break;
                 }
 

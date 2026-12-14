@@ -48,7 +48,7 @@ public class VmTests
             new Instruction(Add),
             new Instruction(Halt));
 
-    public static TheoryData<OpCodes, int, int, int> BinaryOpCases() => new()
+    public static TheoryData<OpCodes, int, int, int> BinaryOpIntegerCases() => new()
     {
         { OpCodes.Add, 2, 3, 5 },
         { OpCodes.Sub, 10, 3, 7 },
@@ -62,8 +62,8 @@ public class VmTests
     };
 
     [Theory]
-    [MemberData(nameof(BinaryOpCases))]
-    public void Run_ArithmeticOperation_PushesResult(OpCodes op, int a, int b, int expected)
+    [MemberData(nameof(BinaryOpIntegerCases))]
+    public void Run_IntegerArithmeticOperation_PushesResult(OpCodes op, int a, int b, int expected)
     {
         IReadOnlyList<Value> stack = RunStack(
             "",
@@ -71,7 +71,29 @@ public class VmTests
             new Instruction(Push, b),
             new Instruction(op));
         Assert.Equal([new Value(expected)], stack);
-}
+    }
+
+    public static TheoryData<OpCodes, float, float, float> BinaryOpFloatValidCases() => new()
+    {
+        { OpCodes.Add, 2.5F, 3.7F, 6.2F },
+        { OpCodes.Sub, 10.2F, 3.4F, 6.8F },
+        { OpCodes.Mul, 6F, 7F, 42F },
+        { OpCodes.Div, 50F, 4F, 12.5F },
+        { OpCodes.Div, -7F, 2F, -3.5F },
+        { OpCodes.Div, 7F, -2F, -3.5F },
+    };
+
+    [Theory]
+    [MemberData(nameof(BinaryOpFloatValidCases))]
+    public void Run_FloatArithmeticOperation_PushesResult(OpCodes op, float a, float b, float expected)
+    {
+        IReadOnlyList<Value> stack = RunStack(
+            "",
+            new Instruction(Push, a),
+            new Instruction(Push, b),
+            new Instruction(op));
+        Assert.Equal([new Value(expected)], stack);
+    }
 
     public static TheoryData<OpCodes, int, int, int> BinaryOpWrapAroundCases() => new()
     {
