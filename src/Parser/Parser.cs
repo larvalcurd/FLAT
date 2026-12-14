@@ -127,6 +127,9 @@ public class Parser
         return _currentToken.Type switch
         {
             TokenType.Begin => ParseBlock(),
+            TokenType.If => ParseIf(),
+            TokenType.While => ParseWhile(),
+            TokenType.For => ParseFor(),
             TokenType.Write => ParseWrite(TokenType.Write, false),
             TokenType.Writeln => ParseWrite(TokenType.Writeln, true),
             TokenType.Return => ParseReturn(),
@@ -134,6 +137,42 @@ public class Parser
             _ => throw new ParserException(
                 $"Expected a statement, found {_currentToken.Type}", _currentToken.Position),
         };
+    }
+
+    private IfElseStatement ParseIf()
+    {
+        Token keyword = Expect(TokenType.If);
+        Expression condition = ParseExpression();
+        Expect(TokenType.Then);
+        Statement thenBranch = ParseInstruction();
+        Statement? elseBranch = null;
+        if (_currentToken.Type == TokenType.Else)
+        {
+            Advance();
+            elseBranch = ParseInstruction();
+        }
+
+        return new IfElseStatement(condition, thenBranch, elseBranch, keyword.Position);
+    }
+
+    private WhileLoopStatement ParseWhile()
+    {
+        Token keyword = Expect(TokenType.While);
+        Expression condition = ParseExpression();
+        Expect(TokenType.Do);
+        return new WhileLoopStatement(condition, ParseInstruction(), keyword.Position);
+    }
+
+    private ForLoopStatement ParseFor()
+    {
+        Token keyword = Expect(TokenType.For);
+        Token counter = Expect(TokenType.Identifier);
+        Expect(TokenType.Assign);
+        Expression start = ParseExpression();
+        Expect(TokenType.To);
+        Expression end = ParseExpression();
+        Expect(TokenType.Do);
+        return new ForLoopStatement(counter.Value, counter.Position, start, end, ParseInstruction(), keyword.Position);
     }
 
     private Statement ParseIdentifierStatement()
@@ -151,7 +190,7 @@ public class Parser
     private ReturnStatement ParseReturn()
     {
         Token keyword = Expect(TokenType.Return);
-        Expression? value = _currentToken.Type == TokenType.Semicolon ? null : ParseExpression();
+        Expression? value = _currentToken.Type is TokenType.Semicolon or TokenType.Else ? null : ParseExpression();
         return new ReturnStatement(value, keyword.Position);
     }
 

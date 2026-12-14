@@ -31,4 +31,10 @@ public interface IAstVisitor
     void Visit(CallStatement node);
 
     void Visit(ReturnStatement node);
+
+    void Visit(IfElseStatement node);
+
+    void Visit(WhileLoopStatement node);
+
+    void Visit(ForLoopStatement node);
 }

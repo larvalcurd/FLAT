@@ -176,6 +176,13 @@ public class VmCodegen : IAstVisitor
         _instructions.Add(new Instruction(OpCodes.Return));
     }
 
+    public void Visit(IfElseStatement node) => throw new CodegenException("If is not supported", node.Position);
+
+    public void Visit(WhileLoopStatement node) =>
+        throw new CodegenException("While is not supported", node.Position);
+
+    public void Visit(ForLoopStatement node) => throw new CodegenException("For is not supported", node.Position);
+
     private static OpCodes ToOpCode(BinaryOperationExpression node)
     {
         return node.Operation switch

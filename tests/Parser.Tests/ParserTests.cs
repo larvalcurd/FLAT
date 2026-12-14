@@ -47,7 +47,8 @@ public class ParserTests
     [Fact]
     public void ParseProgram_KeepsNestedCallsAndTheirPositions()
     {
-        FunctionCallExpression max = Assert.IsType<FunctionCallExpression>(ParsePrintedExpression("max(read(), abs(-3))"));
+        FunctionCallExpression max =
+            Assert.IsType<FunctionCallExpression>(ParsePrintedExpression("max(read(), abs(-3))"));
 
         Assert.Equal("max", max.Name);
         Assert.Collection(
@@ -63,7 +64,8 @@ public class ParserTests
             {
                 FunctionCallExpression abs = Assert.IsType<FunctionCallExpression>(argument);
                 Assert.Equal("abs", abs.Name);
-                UnaryOperationExpression negation = Assert.IsType<UnaryOperationExpression>(Assert.Single(abs.Arguments));
+                UnaryOperationExpression negation =
+                    Assert.IsType<UnaryOperationExpression>(Assert.Single(abs.Arguments));
                 Assert.Equal(UnaryOperation.Negate, negation.Operation);
             });
     }
@@ -72,16 +74,16 @@ public class ParserTests
     public void ParseProgram_KeepsFunctionParametersAndReturnExpression()
     {
         Parsing.Parser parser = new("""
-            program IntAdd;
-            function Add(a, b: integer; c: integer): integer;
-            var total: integer;
-            begin
-                total := a + b;
-                total := total + c;
-                return total;
-            end;
-            begin end.
-            """);
+                                    program IntAdd;
+                                    function Add(a, b: integer; c: integer): integer;
+                                    var total: integer;
+                                    begin
+                                        total := a + b;
+                                        total := total + c;
+                                        return total;
+                                    end;
+                                    begin end.
+                                    """);
 
         ProgramNode program = parser.ParseProgram();
 
@@ -96,15 +98,15 @@ public class ParserTests
     public void ParseProgram_KeepsProcedureCallAndBareReturn()
     {
         Parsing.Parser parser = new("""
-            program RetFinish;
-            procedure Finish();
-            begin
-                return;
-            end;
-            begin
-                Finish();
-            end.
-            """);
+                                    program RetFinish;
+                                    procedure Finish();
+                                    begin
+                                        return;
+                                    end;
+                                    begin
+                                        Finish();
+                                    end.
+                                    """);
 
         ProgramNode program = parser.ParseProgram();
 
@@ -117,6 +119,56 @@ public class ParserTests
         Assert.Empty(statement.Call.Arguments);
     }
 
+    [Fact]
+    public void ParseProgram_KeepsNestedIfAndNearestElse()
+    {
+        Parsing.Parser parser = new("program Test;\nbegin if 1 = 1 then if 2 = 3 then write(1) else write(2); end.");
+
+        ProgramNode program = parser.ParseProgram();
+
+        IfElseStatement outer = Assert.IsType<IfElseStatement>(Assert.Single(program.Body.Statements));
+        IfElseStatement inner = Assert.IsType<IfElseStatement>(outer.ThenBranch);
+        Assert.Equal(new SourcePosition(2, 6), outer.Position);
+        Assert.IsType<BinaryOperationExpression>(outer.Condition);
+        Assert.Null(outer.ElseBranch);
+        Assert.IsType<WriteStatement>(inner.ThenBranch);
+        Assert.IsType<WriteStatement>(inner.ElseBranch);
+    }
+
+    [Fact]
+    public void ParseProgram_KeepsLoopBoundsAndBlockBodies()
+    {
+        Parsing.Parser parser =
+            new("program Test;\nbegin while 1 = 1 do begin for i := 2 to 4 do begin write(i); end; end; end.");
+
+        ProgramNode program = parser.ParseProgram();
+
+        WhileLoopStatement loop = Assert.IsType<WhileLoopStatement>(Assert.Single(program.Body.Statements));
+        BlockStatement body = Assert.IsType<BlockStatement>(loop.LoopBody);
+        ForLoopStatement counted = Assert.IsType<ForLoopStatement>(Assert.Single(body.Statements));
+        Assert.Equal(new SourcePosition(2, 6), loop.Position);
+        Assert.Equal(new SourcePosition(2, 27), counted.Position);
+        Assert.Equal(new SourcePosition(2, 31), counted.CounterPosition);
+        Assert.Equal("i", counted.CounterName);
+        Assert.Equal(2, Assert.IsType<LiteralExpression>(counted.StartValue).Value);
+        Assert.Equal(4, Assert.IsType<LiteralExpression>(counted.EndValue).Value);
+        Assert.IsType<WriteStatement>(Assert.Single(Assert.IsType<BlockStatement>(counted.LoopBody).Statements));
+    }
+
+    [Fact]
+    public void ParseProgram_KeepsBareReturnBeforeElse()
+    {
+        Parsing.Parser parser =
+            new("program Test; procedure p(); begin if 1 = 1 then return else return; end; begin end.");
+
+        ProgramNode program = parser.ParseProgram();
+
+        FunctionDeclaration procedure = Assert.IsType<FunctionDeclaration>(Assert.Single(program.Declarations));
+        IfElseStatement conditional = Assert.IsType<IfElseStatement>(Assert.Single(procedure.Body.Statements));
+        Assert.Null(Assert.IsType<ReturnStatement>(conditional.ThenBranch).Value);
+        Assert.Null(Assert.IsType<ReturnStatement>(conditional.ElseBranch).Value);
+    }
+
     public static TheoryData<string, string, int, int> InvalidProgramCases() => new()
     {
         { "program Demo;\nbegin end", "Expected Dot, found Eof", 2, 9 },
@@ -127,6 +179,15 @@ public class ParserTests
         { "program Demo;\nbegin writeln(99999999999); end.", "Integer is out of range", 2, 14 },
         { "program Demo;\nbegin writeln(1 < 2 < 3); end.", "Expected CloseParen, found Less", 2, 20 },
         { "program Demo;\nbegin writeln(read(1)); end.", "Expected CloseParen, found IntegerLiteral", 2, 19 },
+        { "program Demo;\nbegin if 1 = 1 write(1); end.", "Expected Then, found Write", 2, 15 },
+        { "program Demo;\nbegin while 1 = 1 write(1); end.", "Expected Do, found Write", 2, 18 },
+        { "program Demo;\nbegin for i 1 to 2 do write(i); end.", "Expected Assign, found IntegerLiteral", 2, 12 },
+        { "program Demo;\nbegin for i := 1 2 do write(i); end.", "Expected To, found IntegerLiteral", 2, 17 },
+        { "program Demo;\nbegin for i := 1 to 2 write(i); end.", "Expected Do, found Write", 2, 22 },
+        {
+            "program Demo;\nbegin if 1 = 1 then write(1); else write(2); end.", "Expected a statement, found Else", 2,
+            30
+        },
     };
 
     [Theory]
