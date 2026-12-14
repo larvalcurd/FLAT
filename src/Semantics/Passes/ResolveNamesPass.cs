@@ -44,6 +44,12 @@ public class ResolveNamesPass(SymbolsTable symbolsTable) : AbstractPass
         base.Visit(node);
     }
 
+    public override void Visit(ForLoopStatement node)
+    {
+        RequireVariable(node.CounterName, node.CounterPosition);
+        base.Visit(node);
+    }
+
     public override void Visit(FunctionCallExpression node)
     {
         _callDeclarations[node] = symbolsTable.FindDeclaration(node.Name);

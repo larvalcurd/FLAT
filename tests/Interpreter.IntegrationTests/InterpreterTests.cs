@@ -285,6 +285,72 @@ public class InterpreterTests
             """,
             "Name 'value' is not a subprogram", ""
         },
+        { "program Test; begin write(1); for missing := 1 to 2 do write(0); end.", "Unknown variable 'missing'", "" },
+        {
+            "program Test; procedure P(); begin end; begin write(1); for P := 1 to 2 do write(0); end.",
+            "Name 'p' is not a variable", ""
+        },
+        {
+            "program Test; var i: integer; begin write(1); for i := 1 to 2 do i := 3; end.",
+            "Cannot assign to active for loop counter 'i'", ""
+        },
+        {
+            """
+            program ModifyCounterInBlock;
+            var i: integer;
+            begin
+                write(1);
+                for i := 1 to 2 do begin
+                    I := 3;
+                end;
+            end.
+            """,
+            "Cannot assign to active for loop counter 'i'", ""
+        },
+        {
+            """
+            program ModifyOuterCounter;
+            var i, j: integer;
+            begin
+                write(1);
+                for i := 1 to 2 do
+                    for j := 1 to 2 do i := 3;
+            end.
+            """,
+            "Cannot assign to active for loop counter 'i'", ""
+        },
+        {
+            """
+            program ReuseActiveCounter;
+            var i: integer;
+            begin
+                write(1);
+                for i := 1 to 2 do
+                    for I := 1 to 2 do write(0);
+            end.
+            """,
+            "For loop counter 'i' is already active", ""
+        },
+        {
+            """
+            program ModifyCounterInBranch;
+            var i: integer;
+            begin
+                write(1);
+                for i := 1 to 2 do
+                    if 1 = 2 then i := 3;
+            end.
+            """,
+            "Cannot assign to active for loop counter 'i'", ""
+        },
+        {
+            "program Test; var i: integer; begin write(1); for i := missing to 2 do write(0); end.",
+            "Unknown variable 'missing'", ""
+        },
+        {
+            "program Test; var i: integer; begin write(1); for i := 1 to missing do write(0); end.",
+            "Unknown variable 'missing'", ""
+        },
     };
 
     [Theory]

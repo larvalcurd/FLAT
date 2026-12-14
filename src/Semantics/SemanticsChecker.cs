@@ -16,6 +16,7 @@ public class SemanticsChecker
         _passes =
         [
             resolveNames,
+            new ForCounterCheckPass(),
             new ReturnCheckPass(),
             new CallCheckPass(resolveNames),
         ];
