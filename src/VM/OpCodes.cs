@@ -34,6 +34,9 @@ public enum OpCodes
     LoadVar,
     Call,
     Return,
+    Jump,
+    JumpIfTrue,
+    JumpIfFalse,
     PushVars,
     PopVars,
 }
