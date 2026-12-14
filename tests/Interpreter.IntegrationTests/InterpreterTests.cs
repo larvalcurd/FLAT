@@ -329,7 +329,7 @@ public class InterpreterTests
                     for I := 1 to 2 do write(0);
             end.
             """,
-            "For loop counter 'i' is already active", ""
+            "For loop counter 'i' already active", ""
         },
         {
             """
