@@ -148,9 +148,9 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
                         return opType switch
                         {
                             OperandType.Int => b.AsInt() == 0
-                                ? new Value(a.AsInt() / b.AsInt())
-                                : throw new VmException("Division by zero"),
-                            _ => throw new VmException("Unsupported type in Div"),
+                                ? new Value(a.AsInt() % b.AsInt())
+                                : throw new VmException("Mod by zero"),
+                            _ => throw new VmException("Unsupported type in Mod"),
                         };
                     });
                     break;
