@@ -88,7 +88,7 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
                         {
                             OperandType.Int => new Value(a.AsInt() + b.AsInt()),
                             OperandType.Float => new Value(a.AsFloat() + b.AsFloat()),
-                            _ => throw new VmException("Unsupported type in Add"),
+                            _ => throw new VmException("Unsupported type in Sub"),
                         };
                     });
                     break;
@@ -131,8 +131,9 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
                         OperandType opType = IsOperandSameType(a, b);
                         return opType switch
                         {
-                            OperandType.Int => new Value(a.AsInt() / b.AsInt()),
-                            OperandType.Float => new Value(a.AsFloat() / b.AsFloat()),
+                            OperandType.Int => b.AsInt() == 0
+                                ? new Value(a.AsInt() / b.AsInt())
+                                : throw new VmException("Division by zero"),
                             _ => throw new VmException("Unsupported type in Div"),
                         };
                     });
@@ -142,7 +143,16 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
             case OpCodes.Mod:
                 {
                     Binary((a, b) =>
-                        b.Equals(0) ? throw new VmException("Division by zero") : new Value(a.AsInt() % b.AsInt());
+                    {
+                        OperandType opType = IsOperandSameType(a, b);
+                        return opType switch
+                        {
+                            OperandType.Int => b.AsInt() == 0
+                                ? new Value(a.AsInt() / b.AsInt())
+                                : throw new VmException("Division by zero"),
+                            _ => throw new VmException("Unsupported type in Div"),
+                        };
+                    });
                     break;
                 }
 
@@ -406,7 +416,7 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
     /// <param name="b">Операнд 2</param>
     /// <returns>Тип, которым являются оба операнда</returns>
     /// <exception cref="VmException">В случае, если значения имеют разные типы</exception>
-    private OperandType IsOperandSameType(Value a, Value b)
+    private static OperandType IsOperandSameType(Value a, Value b)
     {
         if (a.IsInt() && b.IsInt())
         {
