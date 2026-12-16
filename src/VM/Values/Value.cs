@@ -2,6 +2,15 @@
 
 public class Value(object? value) : IEquatable<Value>
 {
+    public bool IsNull()
+    {
+        return value switch
+        {
+            null => true,
+            _ => false,
+        };
+    }
+
     public bool IsInt()
     {
         return value switch
@@ -49,15 +58,6 @@ public class Value(object? value) : IEquatable<Value>
         return (bool)(value ?? throw new VmException("The value cannot be cast like bool"));
     }
 
-    public bool IsNull()
-    {
-        return value switch
-        {
-            null => true,
-            _ => false,
-        };
-    }
-
     public bool Equals(Value? other)
     {
         if (other is null)
@@ -67,9 +67,9 @@ public class Value(object? value) : IEquatable<Value>
 
         return value switch
         {
-            string s => other.AsString() == s,
             int i => other.AsInt() == i,
             float f => other.AsFloat() == f,
+            bool b => other.AsBool() == b,
             _ => throw new VmException("The value type is not supported"),
         };
     }

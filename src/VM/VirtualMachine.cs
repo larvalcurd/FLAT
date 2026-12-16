@@ -319,7 +319,7 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
             case OpCodes.JumpIfTrue:
                 {
                     Value condition = Pop();
-                    if (condition.AsInt() != 0)
+                    if (condition.Equals(true))
                     {
                         _ip = instruction.Operand.AsInt();
                     }
@@ -330,7 +330,7 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
             case OpCodes.JumpIfFalse:
                 {
                     Value condition = Pop();
-                    if (condition.AsInt() == 0)
+                    if (condition.Equals(false))
                     {
                         _ip = instruction.Operand.AsInt();
                     }
@@ -399,7 +399,7 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
     {
         Value b = Pop();
         Value a = Pop();
-        _stack.Push(new Value(op(a, b) ? 1 : 0));
+        _stack.Push(new Value(op(a, b)));
     }
 
     /// <summary>
