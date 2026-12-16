@@ -35,6 +35,20 @@ public class Value(object? value) : IEquatable<Value>
         return (float)(value ?? throw new VmException("The value cannot be cast like float"));
     }
 
+    public bool IsBool()
+    {
+        return value switch
+        {
+            bool => true,
+            _ => false,
+        };
+    }
+
+    public bool AsBool()
+    {
+        return (bool)(value ?? throw new VmException("The value cannot be cast like bool"));
+    }
+
     public bool IsNull()
     {
         return value switch

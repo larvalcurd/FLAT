@@ -39,4 +39,10 @@ public enum OpCodes
     JumpIfFalse,
     PushVars,
     PopVars,
+    ReadReal,
+    ReadlnReal,
+    IntToReal,
+    Trunc,
+    Round,
+    Dup
 }
