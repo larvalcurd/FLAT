@@ -983,6 +983,76 @@ public class VmTests
         Assert.Equal([new Value(3), new Value(5)], stack);
     }
 
+    public static TheoryData<Value, Value> TruncValidCases() => new()
+    {
+        { new Value(-1.999F), new Value(-1) },
+        { new Value(-1.50F), new Value(-1) },
+        { new Value(-1.25F), new Value(-1) },
+        { new Value(-1.01F), new Value(-1) },
+        { new Value(0.0F), new Value(0) },
+        { new Value(1.01F), new Value(1) },
+        { new Value(1.25F), new Value(1) },
+        { new Value(1.50F), new Value(1) },
+        { new Value(1.999F), new Value(1) },
+    };
+
+    public static TheoryData<Value> TruncInvalidTypeCases() =>
+    [
+        new Value(-1),
+        new Value(true)
+    ];
+
+    [Theory]
+    [MemberData(nameof(TruncInvalidTypeCases))]
+    public void Run_TruncWithInvalidType_Throws(Value a)
+    {
+        AssertVmThrows(
+            "",
+            new Instruction(Push, a),
+            new Instruction(Trunc)
+        );
+    }
+
+    public static TheoryData<Value, Value> RoundValidCases() => new()
+    {
+        { new Value(-1.75F), new Value(-2) },
+        { new Value(-1.50F), new Value(-2) },
+        { new Value(-1.25F), new Value(-1) },
+        { new Value(0.0F), new Value(0) },
+        { new Value(1.25F), new Value(1) },
+        { new Value(1.50F), new Value(2) },
+        { new Value(1.75F), new Value(2) },
+    };
+
+    [Theory]
+    [MemberData(nameof(RoundValidCases))]
+    public void Run_RoundWithFloat_PushIntegerResult(Value a, Value expected)
+    {
+        IReadOnlyList<Value> stack = RunStack(
+            "",
+            new Instruction(Push, a),
+            new Instruction(Round)
+        );
+        Assert.Equal([expected], stack);
+    }
+
+    public static TheoryData<Value> RoundInvalidTypeCases() =>
+    [
+        new Value(-1),
+        new Value(true)
+    ];
+
+    [Theory]
+    [MemberData(nameof(RoundInvalidTypeCases))]
+    public void Run_RoundWithInvalidType_Throws(Value a)
+    {
+        AssertVmThrows(
+            "",
+            new Instruction(Push, a),
+            new Instruction(Round)
+        );
+    }
+
     private static VirtualMachine Vm(string input, TextWriter output, params Instruction[] prog)
         => new([.. prog], new StringReader(input), output);
 

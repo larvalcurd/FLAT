@@ -22,12 +22,20 @@ public class Value(object? value) : IEquatable<Value>
 
     public int AsInt()
     {
-        return (int)(value ?? throw new VmException("The value cannot be cast like integer"));
+        return value switch
+        {
+            int i => i,
+            _ => throw new VmException("The value cannot be cast like integer"),
+        };
     }
 
     public string AsString()
     {
-        return (string)(value ?? throw new VmException("The value cannot be cast like string"));
+        return value switch
+        {
+            string s => s,
+            _ => throw new VmException("The value cannot be cast like string"),
+        };
     }
 
     public bool IsReal()
@@ -41,7 +49,11 @@ public class Value(object? value) : IEquatable<Value>
 
     public float AsReal()
     {
-        return (float)(value ?? throw new VmException("The value cannot be cast like real"));
+        return value switch
+        {
+            float f => f,
+            _ => throw new VmException("The value cannot be cast like real"),
+        };
     }
 
     public bool IsBool()
@@ -55,7 +67,11 @@ public class Value(object? value) : IEquatable<Value>
 
     public bool AsBool()
     {
-        return (bool)(value ?? throw new VmException("The value cannot be cast like bool"));
+        return value switch
+        {
+            bool b => b,
+            _ => throw new VmException("The value cannot be cast like boolean"),
+        };
     }
 
     public bool Equals(Value? other)
@@ -68,7 +84,7 @@ public class Value(object? value) : IEquatable<Value>
         return value switch
         {
             int i => other.AsInt() == i,
-            float f => Math.Abs(other.AsReal() - f) < float.Epsilon,
+            float f => other.AsReal() == f,
             bool b => other.AsBool() == b,
             _ => throw new VmException($"Cannot compare {this} with {other}"),
         };
@@ -102,16 +118,6 @@ public class Value(object? value) : IEquatable<Value>
             float f => f <= other.AsReal(),
             _ => throw new VmException($"Cannot compare {this} and {other}"),
         };
-    }
-
-    public override bool Equals(object? obj)
-    {
-        return Equals(obj as Value);
-    }
-
-    public override int GetHashCode()
-    {
-        return value?.GetHashCode() ?? 0;
     }
 
     public override string ToString()

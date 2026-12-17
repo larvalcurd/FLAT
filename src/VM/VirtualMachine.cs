@@ -287,11 +287,27 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
 
             case OpCodes.Trunc:
                 {
+                    Value value = Pop();
+                    if (!value.IsReal())
+                    {
+                        throw new VmException("Unsupported type in Trunc. Trunc expects real type argument");
+                    }
+
+                    _stack.Push(new Value((int)value.AsReal()));
                     break;
                 }
 
             case OpCodes.Round:
                 {
+                    Value value = Pop();
+                    if (!value.IsReal())
+                    {
+                        throw new VmException("Unsupported type in Round. Round expects real type argument");
+                    }
+
+                    float valueReal = value.AsReal();
+                    float valueRound = (float)Math.Round(valueReal, MidpointRounding.AwayFromZero);
+                    _stack.Push(new Value((int)valueRound));
                     break;
                 }
 
@@ -489,7 +505,7 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
             return ValueType.Bool;
         }
 
-        throw new VmException($"Operands must be a same type! Got {a.GetType().Name} and {b.GetType().Name}");
+        throw new VmException($"Operands must be a same type!");
     }
 
     private record struct ReturnContext(
