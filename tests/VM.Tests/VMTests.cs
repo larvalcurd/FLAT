@@ -85,7 +85,7 @@ public class VmTests
 
     [Theory]
     [MemberData(nameof(BinaryRealOpCases))]
-    public void Run_ArithmeticOperation_PushesRealResult(OpCodes op, Value a, Value b, float expected)
+    public void Run_RealArithmeticOperation_PushesRealResult(OpCodes op, Value a, Value b, float expected)
     {
         IReadOnlyList<Value> stack = RunStack(
             "",
@@ -902,6 +902,85 @@ public class VmTests
             new Instruction(Push, b),
             new Instruction(op)
         );
+    }
+
+    [Fact]
+    public void Run_JumpToAnotherInstruction_PushesRequiredResult()
+    {
+        IReadOnlyList<Value> stack = RunStack(
+            "",
+            new Instruction(Push, 5),
+            new Instruction(Jump, 4),
+            new Instruction(Push, 3),
+            new Instruction(Halt),
+            new Instruction(Push, 2),
+            new Instruction(Add)
+        );
+        Assert.Equal([new Value(7)], stack);
+    }
+
+    [Fact]
+    public void Run_ConditionJumpIfTrue_ConditionIsFalse_PushesRequiredResult()
+    {
+        IReadOnlyList<Value> stack = RunStack(
+            "",
+            new Instruction(Push, 5),
+            new Instruction(Push, false),
+            new Instruction(JumpIfTrue, 5),
+            new Instruction(Push, 3),
+            new Instruction(Halt),
+            new Instruction(Push, 2),
+            new Instruction(Add)
+        );
+        Assert.Equal([new Value(3), new Value(5)], stack);
+    }
+
+    [Fact]
+    public void Run_ConditionJumpIfTrue_ConditionIsTrue_PushesRequiredResult()
+    {
+        IReadOnlyList<Value> stack = RunStack(
+            "",
+            new Instruction(Push, 5),
+            new Instruction(Push, true),
+            new Instruction(JumpIfTrue, 5),
+            new Instruction(Push, 3),
+            new Instruction(Halt),
+            new Instruction(Push, 2),
+            new Instruction(Add)
+        );
+        Assert.Equal([new Value(7)], stack);
+    }
+
+    [Fact]
+    public void Run_ConditionJumpIfFalse_ConditionIsFalse_PushesRequiredResult()
+    {
+        IReadOnlyList<Value> stack = RunStack(
+            "",
+            new Instruction(Push, 5),
+            new Instruction(Push, false),
+            new Instruction(JumpIfFalse, 5),
+            new Instruction(Push, 3),
+            new Instruction(Halt),
+            new Instruction(Push, 2),
+            new Instruction(Add)
+        );
+        Assert.Equal([new Value(7)], stack);
+    }
+
+    [Fact]
+    public void Run_ConditionJumpIfFalse_ConditionIsTrue_PushesRequiredResult()
+    {
+        IReadOnlyList<Value> stack = RunStack(
+            "",
+            new Instruction(Push, 5),
+            new Instruction(Push, true),
+            new Instruction(JumpIfFalse, 5),
+            new Instruction(Push, 3),
+            new Instruction(Halt),
+            new Instruction(Push, 2),
+            new Instruction(Add)
+        );
+        Assert.Equal([new Value(3), new Value(5)], stack);
     }
 
     private static VirtualMachine Vm(string input, TextWriter output, params Instruction[] prog)
