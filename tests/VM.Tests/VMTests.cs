@@ -48,28 +48,44 @@ public class VmTests
             new Instruction(Add),
             new Instruction(Halt));
 
-    public static TheoryData<OpCodes, Value, Value, Value> BinaryOpCases() => new()
+    public static TheoryData<OpCodes, Value, Value, int> BinaryIntegerOpCases() => new()
     {
-        { OpCodes.Add, new Value(2), new Value(3), new Value(5) },
-        { OpCodes.Add, new Value(2.5F), new Value(3.7F), new Value(6.2F) },
-        { OpCodes.Sub, new Value(10), new Value(3), new Value(7) },
-        { OpCodes.Sub, new Value(10.2F), new Value(3.4F), new Value(6.8F) },
-        { OpCodes.Mul, new Value(6), new Value(7), new Value(42) },
-        { OpCodes.Mul, new Value(6F), new Value(7F), new Value(42F) },
-        { OpCodes.Div, new Value(20), new Value(5), new Value(4) },
-        { OpCodes.Div, new Value(-7), new Value(2), new Value(-3) },
-        { OpCodes.Div, new Value(7), new Value(-2), new Value(-3) },
-        { OpCodes.Div, new Value(50F), new Value(4F), new Value(12.5F) },
-        { OpCodes.Div, new Value(-7F), new Value(2F), new Value(-3.5F) },
-        { OpCodes.Div, new Value(7F), new Value(-2F), new Value(-3.5F) },
-        { OpCodes.Mod, new Value(10), new Value(3), new Value(1) },
-        { OpCodes.Mod, new Value(-7), new Value(2), new Value(-1) },
-        { OpCodes.Mod, new Value(7), new Value(-2), new Value(1) },
+        { OpCodes.Add, new Value(2), new Value(3), 5 },
+        { OpCodes.Sub, new Value(10), new Value(3), 7 },
+        { OpCodes.Mul, new Value(6), new Value(7), 42 },
+        { OpCodes.Div, new Value(20), new Value(5), 4 },
+        { OpCodes.Div, new Value(-7), new Value(2), -3 },
+        { OpCodes.Div, new Value(7), new Value(-2), -3 },
+        { OpCodes.Mod, new Value(10), new Value(3), 1 },
+        { OpCodes.Mod, new Value(-7), new Value(2), -1 },
+        { OpCodes.Mod, new Value(7), new Value(-2), 1 },
     };
 
     [Theory]
-    [MemberData(nameof(BinaryOpCases))]
-    public void Run_ArithmeticOperation_PushesResult(OpCodes op, Value a, Value b, Value expected)
+    [MemberData(nameof(BinaryIntegerOpCases))]
+    public void Run_IntegerArithmeticOperation_PushesIntegerResult(OpCodes op, Value a, Value b, int expected)
+    {
+        IReadOnlyList<Value> stack = RunStack(
+            "",
+            new Instruction(Push, a),
+            new Instruction(Push, b),
+            new Instruction(op));
+        Assert.Equal([new Value(expected)], stack);
+    }
+
+    public static TheoryData<OpCodes, Value, Value, float> BinaryRealOpCases() => new()
+    {
+        { Add, new Value(2.5F), new Value(3.7F), 6.2F },
+        { Sub, new Value(10F), new Value(3F), 7F },
+        { Mul, new Value(6F), new Value(7F), 42F },
+        { Div, new Value(50F), new Value(4F), 12.5F },
+        { Div, new Value(-7F), new Value(2F), -3.5F },
+        { Div, new Value(7F), new Value(-2F), -3.5F },
+    };
+
+    [Theory]
+    [MemberData(nameof(BinaryRealOpCases))]
+    public void Run_ArithmeticOperation_PushesRealResult(OpCodes op, Value a, Value b, float expected)
     {
         IReadOnlyList<Value> stack = RunStack(
             "",
@@ -81,9 +97,9 @@ public class VmTests
 
     public static TheoryData<OpCodes, int, int, int> BinaryOpWrapAroundCases() => new()
     {
-        { OpCodes.Add, int.MaxValue, 1, int.MinValue },
-        { OpCodes.Sub, int.MinValue, 1, int.MaxValue },
-        { OpCodes.Mul, int.MaxValue, 2, -2 },
+        { Add, int.MaxValue, 1, int.MinValue },
+        { Sub, int.MinValue, 1, int.MaxValue },
+        { Mul, int.MaxValue, 2, -2 },
     };
 
     [Theory]
@@ -98,17 +114,24 @@ public class VmTests
         Assert.Equal([new Value(expected)], stack);
     }
 
-    public static TheoryData<Value, Value> NegFlipSignCases() => new()
+    public static TheoryData<int, int> NegFlipSignIntegerCases() => new() { { -5, 5 }, { 5, -5 }, };
+
+    [Theory]
+    [MemberData(nameof(NegFlipSignIntegerCases))]
+    public void Run_NegInstructionOnInteger_ChangesSign(int a, int expected)
     {
-        { new Value(-5), new Value(5) },
-        { new Value(5), new Value(-5) },
-        { new Value(5.0F), new Value(-5.0F) },
-        { new Value(5.0F), new Value(-5.0F) },
-    };
+        IReadOnlyList<Value> stack = RunStack(
+            "",
+            new Instruction(Push, a),
+            new Instruction(Neg));
+        Assert.Equal([new Value(expected)], stack);
+    }
+
+    public static TheoryData<float, float> NegFlipSignCases() => new() { { 5.0F, -5.0F }, { -5.0F, 5.0F }, };
 
     [Theory]
     [MemberData(nameof(NegFlipSignCases))]
-    public void Run_NegInstruction_ChangesSign(Value a, Value expected)
+    public void Run_NegInstruction_ChangesSign(float a, float expected)
     {
         IReadOnlyList<Value> stack = RunStack(
             "",
@@ -127,19 +150,19 @@ public class VmTests
         Assert.Equal([new Value(int.MinValue)], stack);
     }
 
-    public static TheoryData<Value> DivByZeroCases() => new()
+    public static TheoryData<Value, Value> DivByZeroCases() => new()
     {
-        new Value(10),
-        new Value(10F),
+        { new Value(10), new Value(0) },
+        { new Value(10F), new Value(0F) },
     };
 
     [Theory]
     [MemberData(nameof(DivByZeroCases))]
-    public void Run_DivisionByZero_Throws(Value a)
+    public void Run_DivisionByZero_Throws(Value a, Value zero)
         => AssertVmThrows(
             "",
             new Instruction(Push, a),
-            new Instruction(Push, 0),
+            new Instruction(Push, zero),
             new Instruction(Div));
 
     [Fact]
@@ -204,11 +227,11 @@ public class VmTests
         { Ge, new Value(5), new Value(5), true },
         { Ge, new Value(3), new Value(5), false },
         { Le, new Value(10 - 3), new Value(5), false },
-        { Eq, new Value(5F), new Value(5F), true },
-        { Eq, new Value(5F), new Value(6F), false },
-        { Ne, new Value(5F), new Value(6F), true },
-        { Ne, new Value(5F), new Value(5F), false },
-        { Lt, new Value(3F), new Value(5F), true },
+        { Eq, new Value(5.1F), new Value(5.1F), true },
+        { Eq, new Value(5.2F), new Value(5.1F), false },
+        { Ne, new Value(5.1F), new Value(5.2F), true },
+        { Ne, new Value(5.1F), new Value(5.1F), false },
+        { Lt, new Value(5.1F), new Value(5.1F), true },
         { Lt, new Value(5F), new Value(5F), false },
         { Le, new Value(5F), new Value(5F), true },
         { Le, new Value(6F), new Value(5F), false },
@@ -221,7 +244,7 @@ public class VmTests
 
     [Theory]
     [MemberData(nameof(ComparisonCases))]
-    public void Run_Comparison_PushesIntegerBoolean(OpCodes op, Value a, Value b, bool expected)
+    public void Run_Comparison_PushesBoolean(OpCodes op, Value a, Value b, bool expected)
     {
         IReadOnlyList<Value> stack = RunStack(
             "",
@@ -819,6 +842,47 @@ public class VmTests
             new Instruction(Return)
         );
         Assert.Equal([new Value(5)], stack);
+    }
+
+    public static TheoryData<OpCodes, Value> UnaryOpsWithNotSupportedTypeCases() => new()
+    {
+        { Neg, new Value(true) },
+        { Not, new Value(1.0F) },
+    };
+
+    [Theory]
+    [MemberData(nameof(UnaryOpsWithNotSupportedTypeCases))]
+    public void Run_UnaryOperationsWithNotSupportedType_Throws(OpCodes op, Value a)
+    {
+        AssertVmThrows(
+            "",
+            new Instruction(Push, a),
+            new Instruction(op)
+        );
+    }
+
+    public static TheoryData<OpCodes, Value, Value> BinaryOpsWithNotSupportedTypesCases() => new()
+    {
+        { Add, new Value(true), new Value(true) },
+        { Sub, new Value(true), new Value(true) },
+        { Mul, new Value(true), new Value(true) },
+        { Div, new Value(true), new Value(true) },
+        { Mod, new Value(true), new Value(true) },
+        { Mod, new Value(1.0F), new Value(1.0F) },
+        { And, new Value(1.0F), new Value(1.0F) },
+        { Or, new Value(1.0F), new Value(1.0F) },
+    };
+
+    [Theory]
+    [MemberData(nameof(BinaryOpsWithNotSupportedTypesCases))]
+    public void Run_BinaryOperationsWithNotSupportedTypes_Throws(OpCodes op, Value a, Value b)
+    {
+        AssertVmThrows(
+            "",
+            new Instruction(Push, a),
+            new Instruction(Push, b),
+            new Instruction(op)
+        );
     }
 
     private static VirtualMachine Vm(string input, TextWriter output, params Instruction[] prog)
