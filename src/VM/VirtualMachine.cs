@@ -204,13 +204,31 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
 
             case OpCodes.And:
                 {
-                    Binary((a, b) => new Value(a.AsInt() & b.AsInt()));
+                    Binary((a, b) =>
+                    {
+                        ValueType opType = IsOperandSameType(a, b);
+                        return opType switch
+                        {
+                            ValueType.Int => new Value(a.AsInt() & b.AsInt()),
+                            ValueType.Bool => new Value(a.AsBool() && b.AsBool()),
+                            _ => throw new VmException("Unsupported type in And"),
+                        };
+                    });
                     break;
                 }
 
             case OpCodes.Or:
                 {
-                    Binary((a, b) => new Value(a.AsInt() | b.AsInt()));
+                    Binary((a, b) =>
+                    {
+                        ValueType opType = IsOperandSameType(a, b);
+                        return opType switch
+                        {
+                            ValueType.Int => new Value(a.AsInt() | b.AsInt()),
+                            ValueType.Bool => new Value(a.AsBool() || b.AsBool()),
+                            _ => throw new VmException("Unsupported type in Or"),
+                        };
+                    });
                     break;
                 }
 
