@@ -87,7 +87,7 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
                         return opType switch
                         {
                             ValueType.Int => new Value(a.AsInt() + b.AsInt()),
-                            ValueType.Real => new Value(a.AsFloat() + b.AsFloat()),
+                            ValueType.Real => new Value(a.AsReal() + b.AsReal()),
                             _ => throw new VmException("Unsupported type in Sub"),
                         };
                     });
@@ -102,7 +102,7 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
                         return opType switch
                         {
                             ValueType.Int => new Value(a.AsInt() - b.AsInt()),
-                            ValueType.Real => new Value(a.AsFloat() - b.AsFloat()),
+                            ValueType.Real => new Value(a.AsReal() - b.AsReal()),
                             _ => throw new VmException("Unsupported type in Sub"),
                         };
                     });
@@ -117,7 +117,7 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
                         return opType switch
                         {
                             ValueType.Int => new Value(a.AsInt() * b.AsInt()),
-                            ValueType.Real => new Value(a.AsFloat() * b.AsFloat()),
+                            ValueType.Real => new Value(a.AsReal() * b.AsReal()),
                             _ => throw new VmException("Unsupported type in Mul"),
                         };
                     });
@@ -134,8 +134,8 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
                             ValueType.Int => b.AsInt() == 0
                                 ? new Value(a.AsInt() / b.AsInt())
                                 : throw new VmException("Division by zero"),
-                            ValueType.Real => b.AsInt() == 0
-                                ? new Value(a.AsInt() / b.AsInt())
+                            ValueType.Real => b.AsReal() == 0.0F
+                                ? new Value(a.AsReal() / b.AsReal())
                                 : throw new VmException("Division by zero"),
                             _ => throw new VmException("Unsupported type in Div"),
                         };
@@ -239,6 +239,16 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
                     Arbitrary(
                         (a, b) => new Value(Math.Max(a.AsInt(), b.AsInt())),
                         instruction.Operand.AsInt());
+                    break;
+                }
+
+            case OpCodes.Trunc:
+                {
+                    break;
+                }
+
+            case OpCodes.Round:
+                {
                     break;
                 }
 
@@ -426,7 +436,7 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
             return ValueType.Int;
         }
 
-        if (a.IsFloat() && b.IsFloat())
+        if (a.IsReal() && b.IsReal())
         {
             return ValueType.Real;
         }

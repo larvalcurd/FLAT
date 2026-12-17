@@ -25,6 +25,8 @@ public enum OpCodes
     Abs,
     Min,
     Max,
+    Trunc,
+    Round,
     Read,
     Readln,
     Write,
@@ -42,7 +44,4 @@ public enum OpCodes
     ReadReal,
     ReadlnReal,
     IntToReal,
-    Trunc,
-    Round,
-    Dup
 }

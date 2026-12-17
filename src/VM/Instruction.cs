@@ -28,6 +28,12 @@ public record Instruction
         Operand = new Value(value);
     }
 
+    public Instruction(OpCodes code, bool value)
+    {
+        Operation = code;
+        Operand = new Value(value);
+    }
+
     public Value Operand { get; }
 
     public OpCodes Operation { get; }

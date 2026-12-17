@@ -30,7 +30,7 @@ public class Value(object? value) : IEquatable<Value>
         return (string)(value ?? throw new VmException("The value cannot be cast like string"));
     }
 
-    public bool IsFloat()
+    public bool IsReal()
     {
         return value switch
         {
@@ -39,9 +39,9 @@ public class Value(object? value) : IEquatable<Value>
         };
     }
 
-    public float AsFloat()
+    public float AsReal()
     {
-        return (float)(value ?? throw new VmException("The value cannot be cast like float"));
+        return (float)(value ?? throw new VmException("The value cannot be cast like real"));
     }
 
     public bool IsBool()
@@ -68,7 +68,7 @@ public class Value(object? value) : IEquatable<Value>
         return value switch
         {
             int i => other.AsInt() == i,
-            float f => other.AsFloat() == f,
+            float f => other.AsReal() == f,
             bool b => other.AsBool() == b,
             _ => throw new VmException("The value type is not supported"),
         };
