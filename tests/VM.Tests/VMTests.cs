@@ -231,7 +231,7 @@ public class VmTests
         { Eq, new Value(5.2F), new Value(5.1F), false },
         { Ne, new Value(5.1F), new Value(5.2F), true },
         { Ne, new Value(5.1F), new Value(5.1F), false },
-        { Lt, new Value(5.1F), new Value(5.1F), true },
+        { Lt, new Value(5.1F), new Value(5.1F), false },
         { Lt, new Value(5F), new Value(5F), false },
         { Le, new Value(5F), new Value(5F), true },
         { Le, new Value(6F), new Value(5F), false },

@@ -68,7 +68,7 @@ public class Value(object? value) : IEquatable<Value>
         return value switch
         {
             int i => other.AsInt() == i,
-            float f => other.AsReal() == f,
+            float f => Math.Abs(other.AsReal() - f) < float.Epsilon,
             bool b => other.AsBool() == b,
             _ => throw new VmException($"Cannot compare {this} with {other}"),
         };
@@ -83,8 +83,8 @@ public class Value(object? value) : IEquatable<Value>
 
         return value switch
         {
-            int i => other.AsInt() < i,
-            float f => other.AsReal() < f,
+            int i => i < other.AsInt(),
+            float f => f < other.AsReal(),
             _ => throw new VmException($"Cannot compare {this} and {other}"),
         };
     }
@@ -98,8 +98,8 @@ public class Value(object? value) : IEquatable<Value>
 
         return value switch
         {
-            int i => other.AsInt() <= i,
-            float f => other.AsReal() <= f,
+            int i => i <= other.AsInt(),
+            float f => f <= other.AsReal(),
             _ => throw new VmException($"Cannot compare {this} and {other}"),
         };
     }

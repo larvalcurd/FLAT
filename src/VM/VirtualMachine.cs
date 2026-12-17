@@ -198,19 +198,19 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
 
             case OpCodes.Le:
                 {
-                    Compare((a, b) => !a.LessThan(b));
+                    Compare((a, b) => a.LessThanOrEqual(b));
                     break;
                 }
 
             case OpCodes.Gt:
                 {
-                    Compare((a, b) => a.LessThanOrEqual(b));
+                    Compare((a, b) => !a.LessThanOrEqual(b));
                     break;
                 }
 
             case OpCodes.Ge:
                 {
-                    Compare((a, b) => !a.LessThanOrEqual(b));
+                    Compare((a, b) => !a.LessThan(b));
                     break;
                 }
 
