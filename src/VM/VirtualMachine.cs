@@ -162,7 +162,19 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
             case OpCodes.Neg:
                 {
                     Value value = _stack.Pop();
-                    _stack.Push(new Value(-value.AsInt()));
+                    if (value.IsInt())
+                    {
+                        _stack.Push(new Value(-value.AsInt()));
+                    }
+                    else if (value.IsReal())
+                    {
+                        _stack.Push(new Value(-value.AsReal()));
+                    }
+                    else
+                    {
+                        throw new VmException("Unsupported type in Neg");
+                    }
+
                     break;
                 }
 
@@ -180,25 +192,25 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
 
             case OpCodes.Lt:
                 {
-                    Compare((a, b) => a.AsInt() < b.AsInt());
+                    Compare((a, b) => a.LessThan(b));
                     break;
                 }
 
             case OpCodes.Le:
                 {
-                    Compare((a, b) => a.AsInt() <= b.AsInt());
+                    Compare((a, b) => !a.LessThan(b));
                     break;
                 }
 
             case OpCodes.Gt:
                 {
-                    Compare((a, b) => a.AsInt() > b.AsInt());
+                    Compare((a, b) => a.LessThanOrEqual(b));
                     break;
                 }
 
             case OpCodes.Ge:
                 {
-                    Compare((a, b) => a.AsInt() >= b.AsInt());
+                    Compare((a, b) => !a.LessThanOrEqual(b));
                     break;
                 }
 
@@ -234,7 +246,20 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
 
             case OpCodes.Not:
                 {
-                    _stack.Push(new Value(~Pop().AsInt()));
+                    Value value = Pop();
+                    if (value.IsInt())
+                    {
+                        _stack.Push(new Value(~value.AsInt()));
+                    }
+                    else if (value.IsBool())
+                    {
+                        _stack.Push(new Value(!value.AsBool()));
+                    }
+                    else
+                    {
+                        throw new VmException("Unsupported type in Not");
+                    }
+
                     break;
                 }
 

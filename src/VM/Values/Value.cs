@@ -70,7 +70,37 @@ public class Value(object? value) : IEquatable<Value>
             int i => other.AsInt() == i,
             float f => other.AsReal() == f,
             bool b => other.AsBool() == b,
-            _ => throw new VmException("The value type is not supported"),
+            _ => throw new VmException($"Cannot compare {this} with {other}"),
+        };
+    }
+
+    public bool LessThan(Value? other)
+    {
+        if (other is null)
+        {
+            return false;
+        }
+
+        return value switch
+        {
+            int i => other.AsInt() < i,
+            float f => other.AsReal() < f,
+            _ => throw new VmException($"Cannot compare {this} and {other}"),
+        };
+    }
+
+    public bool LessThanOrEqual(Value? other)
+    {
+        if (other is null)
+        {
+            return false;
+        }
+
+        return value switch
+        {
+            int i => other.AsInt() <= i,
+            float f => other.AsReal() <= f,
+            _ => throw new VmException($"Cannot compare {this} and {other}"),
         };
     }
 
