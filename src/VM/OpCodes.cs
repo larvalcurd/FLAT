@@ -29,6 +29,8 @@ public enum OpCodes
     Round,
     Read,
     Readln,
+    ReadReal,
+    ReadlnReal,
     Write,
     Writeln,
     DefineVar,
@@ -41,7 +43,4 @@ public enum OpCodes
     JumpIfFalse,
     PushVars,
     PopVars,
-    ReadReal,
-    ReadlnReal,
-    IntToReal,
 }

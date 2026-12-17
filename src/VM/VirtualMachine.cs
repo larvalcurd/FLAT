@@ -1,4 +1,6 @@
-﻿using VM.Values;
+﻿using System.ComponentModel.DataAnnotations;
+
+using VM.Values;
 
 namespace VM;
 
@@ -265,14 +267,36 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
 
             case OpCodes.Abs:
                 {
-                    _stack.Push(new Value(Math.Abs(Pop().AsInt())));
+                    Value value = Pop();
+                    if (value.IsInt())
+                    {
+                        _stack.Push(new Value(Math.Abs(value.AsInt())));
+                    }
+                    else if (value.IsReal())
+                    {
+                        _stack.Push(new Value(Math.Abs(value.AsReal())));
+                    }
+                    else
+                    {
+                        throw new VmException("Unsupported type in Abs");
+                    }
+
                     break;
                 }
 
             case OpCodes.Min:
                 {
                     Arbitrary(
-                        (a, b) => new Value(Math.Min(a.AsInt(), b.AsInt())),
+                        (a, b) =>
+                    {
+                        ValueType opType = IsOperandSameType(a, b);
+                        return opType switch
+                        {
+                            ValueType.Int => new Value(Math.Min(a.AsInt(), b.AsInt())),
+                            ValueType.Real => new Value(Math.Min(a.AsReal(), b.AsReal())),
+                            _ => throw new VmException("Unsupported type in Min"),
+                        };
+                    },
                         instruction.Operand.AsInt());
                     break;
                 }
@@ -280,7 +304,16 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
             case OpCodes.Max:
                 {
                     Arbitrary(
-                        (a, b) => new Value(Math.Max(a.AsInt(), b.AsInt())),
+                        (a, b) =>
+                        {
+                            ValueType opType = IsOperandSameType(a, b);
+                            return opType switch
+                            {
+                                ValueType.Int => new Value(Math.Max(a.AsInt(), b.AsInt())),
+                                ValueType.Real => new Value(Math.Max(a.AsReal(), b.AsReal())),
+                                _ => throw new VmException("Unsupported type in Max"),
+                            };
+                        },
                         instruction.Operand.AsInt());
                     break;
                 }
@@ -293,7 +326,14 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
                         throw new VmException("Unsupported type in Trunc. Trunc expects real type argument");
                     }
 
-                    _stack.Push(new Value((int)value.AsReal()));
+                    float valueTrunc = (float)Math.Truncate(value.AsReal());
+
+                    if (valueTrunc < int.MinValue || valueTrunc > int.MaxValue)
+                    {
+                        throw new VmException("Trunc result out of integer result");
+                    }
+
+                    _stack.Push(new Value((int)valueTrunc));
                     break;
                 }
 
@@ -307,6 +347,11 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
 
                     float valueReal = value.AsReal();
                     float valueRound = (float)Math.Round(valueReal, MidpointRounding.AwayFromZero);
+                    if (valueRound < int.MinValue || valueRound > int.MaxValue)
+                    {
+                        throw new VmException("Round result out of integer result");
+                    }
+
                     _stack.Push(new Value((int)valueRound));
                     break;
                 }

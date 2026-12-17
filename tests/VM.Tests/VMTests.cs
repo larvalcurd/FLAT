@@ -996,10 +996,22 @@ public class VmTests
         { new Value(1.999F), new Value(1) },
     };
 
+    [Theory]
+    [MemberData(nameof(TruncValidCases))]
+    public void Run_TruncWithFloat_PushIntegerResult(Value a, Value expected)
+    {
+        IReadOnlyList<Value> stack = RunStack(
+            "",
+            new Instruction(Push, a),
+            new Instruction(Trunc)
+        );
+        Assert.Equal([expected], stack);
+    }
+
     public static TheoryData<Value> TruncInvalidTypeCases() =>
     [
-        new Value(-1),
-        new Value(true)
+        new(-1),
+        new(true)
     ];
 
     [Theory]
