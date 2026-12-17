@@ -34,6 +34,12 @@ public record Instruction
         Operand = new Value(value);
     }
 
+    public Instruction(OpCodes code, Value value)
+    {
+        Operation = code;
+        Operand = value;
+    }
+
     public Value Operand { get; }
 
     public OpCodes Operation { get; }

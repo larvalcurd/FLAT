@@ -88,7 +88,7 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
                         {
                             ValueType.Int => new Value(a.AsInt() + b.AsInt()),
                             ValueType.Real => new Value(a.AsReal() + b.AsReal()),
-                            _ => throw new VmException("Unsupported type in Sub"),
+                            _ => throw new VmException("Unsupported type in Add"),
                         };
                     });
                     break;
@@ -131,10 +131,10 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
                         ValueType opType = IsOperandSameType(a, b);
                         return opType switch
                         {
-                            ValueType.Int => b.AsInt() == 0
+                            ValueType.Int => b.AsInt() != 0
                                 ? new Value(a.AsInt() / b.AsInt())
                                 : throw new VmException("Division by zero"),
-                            ValueType.Real => b.AsReal() == 0.0F
+                            ValueType.Real => b.AsReal() != 0.0F
                                 ? new Value(a.AsReal() / b.AsReal())
                                 : throw new VmException("Division by zero"),
                             _ => throw new VmException("Unsupported type in Div"),
@@ -150,7 +150,7 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
                         ValueType opType = IsOperandSameType(a, b);
                         return opType switch
                         {
-                            ValueType.Int => b.AsInt() == 0
+                            ValueType.Int => b.AsInt() != 0
                                 ? new Value(a.AsInt() % b.AsInt())
                                 : throw new VmException("Mod by zero"),
                             _ => throw new VmException("Unsupported type in Mod"),
