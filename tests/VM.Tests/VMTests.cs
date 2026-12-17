@@ -189,26 +189,39 @@ public class VmTests
         Assert.Equal([new Value(28)], stack);
     }
 
-    public static TheoryData<OpCodes, int, int, int> ComparisonCases() => new()
+    public static TheoryData<OpCodes, Value, Value, bool> ComparisonCases() => new()
     {
-        { Eq, 5, 5, 1 },
-        { Eq, 5, 6, 0 },
-        { Ne, 5, 6, 1 },
-        { Ne, 5, 5, 0 },
-        { Lt, 3, 5, 1 },
-        { Lt, 5, 5, 0 },
-        { Le, 5, 5, 1 },
-        { Le, 6, 5, 0 },
-        { Gt, 6, 5, 1 },
-        { Gt, 5, 5, 0 },
-        { Ge, 5, 5, 1 },
-        { Ge, 3, 5, 0 },
-        { Le, 10 - 3, 5, 0 },
+        { Eq, new Value(5), new Value(5), true },
+        { Eq, new Value(5), new Value(6), false },
+        { Ne, new Value(5), new Value(6), true },
+        { Ne, new Value(5), new Value(5), false },
+        { Lt, new Value(3), new Value(5), true },
+        { Lt, new Value(5), new Value(5), false },
+        { Le, new Value(5), new Value(5), true },
+        { Le, new Value(6), new Value(5), false },
+        { Gt, new Value(6), new Value(5), true },
+        { Gt, new Value(5), new Value(5), false },
+        { Ge, new Value(5), new Value(5), true },
+        { Ge, new Value(3), new Value(5), false },
+        { Le, new Value(10 - 3), new Value(5), false },
+        { Eq, new Value(5F), new Value(5F), true },
+        { Eq, new Value(5F), new Value(6F), false },
+        { Ne, new Value(5F), new Value(6F), true },
+        { Ne, new Value(5F), new Value(5F), false },
+        { Lt, new Value(3F), new Value(5F), true },
+        { Lt, new Value(5F), new Value(5F), false },
+        { Le, new Value(5F), new Value(5F), true },
+        { Le, new Value(6F), new Value(5F), false },
+        { Gt, new Value(6F), new Value(5F), true },
+        { Gt, new Value(5F), new Value(5F), false },
+        { Ge, new Value(5F), new Value(5F), true },
+        { Ge, new Value(3F), new Value(5F), false },
+        { Le, new Value(10F - 3F), new Value(5F), false },
     };
 
     [Theory]
     [MemberData(nameof(ComparisonCases))]
-    public void Run_Comparison_PushesIntegerBoolean(OpCodes op, int a, int b, int expected)
+    public void Run_Comparison_PushesIntegerBoolean(OpCodes op, Value a, Value b, bool expected)
     {
         IReadOnlyList<Value> stack = RunStack(
             "",
