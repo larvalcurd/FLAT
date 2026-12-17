@@ -861,6 +861,25 @@ public class VmTests
         );
     }
 
+    public static TheoryData<OpCodes, Value, Value> OpsWithDifferentTypesCases() => new()
+    {
+        { Add,  new Value(1), new Value(1.0F) },
+        { Add, new Value(1.0F), new Value(true) },
+        { Add, new Value(1), new Value(true) },
+    };
+
+    [Theory]
+    [MemberData(nameof(OpsWithDifferentTypesCases))]
+    public void Run_OperationWithDifferentTypes_Throws(OpCodes op, Value a, Value b)
+    {
+        AssertVmThrows(
+            "",
+            new Instruction(Push, a),
+            new Instruction(Push, b),
+            new Instruction(op)
+        );
+    }
+
     public static TheoryData<OpCodes, Value, Value> BinaryOpsWithNotSupportedTypesCases() => new()
     {
         { Add, new Value(true), new Value(true) },
