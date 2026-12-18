@@ -1,4 +1,6 @@
-﻿namespace VM.Values;
+﻿using System.Globalization;
+
+namespace VM.Values;
 
 public class Value(object? value) : IEquatable<Value>
 {
@@ -86,7 +88,7 @@ public class Value(object? value) : IEquatable<Value>
         return value switch
         {
             int i => other.AsInt() == i,
-            float f => Math.Abs(other.AsReal() - f) < Tolerance,
+            float f => other.AsReal() == f,
             bool b => other.AsBool() == b,
             _ => throw new VmException($"Cannot compare {this} with {other}"),
         };
@@ -128,6 +130,8 @@ public class Value(object? value) : IEquatable<Value>
         {
             null => "null",
             bool b => b ? "true" : "false",
+            float f => f.ToString("0.######", CultureInfo.InvariantCulture),
+            int i => i.ToString(CultureInfo.InvariantCulture),
             _ => value.ToString()!,
         };
     }

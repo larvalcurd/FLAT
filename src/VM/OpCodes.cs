@@ -27,6 +27,7 @@ public enum OpCodes
     Max,
     Trunc,
     Round,
+    IntToReal,
     Read,
     Readln,
     ReadReal,

@@ -354,6 +354,18 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
                     break;
                 }
 
+            case OpCodes.IntToReal:
+                {
+                    Value value = Pop();
+                    if (!value.IsInt())
+                    {
+                        throw new VmException("Unsupported type in IntToReal. IntToReal expects int type argument");
+                    }
+
+                    _stack.Push(new Value((float)value.AsInt()));
+                    break;
+                }
+
             case OpCodes.Read:
                 {
                     _stack.Push(_input.ReadInt());

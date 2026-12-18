@@ -110,7 +110,7 @@ public class InputReader(TextReader input)
         ch = input.Read();
         if (ch == -1 || !char.IsAsciiDigit((char)ch))
         {
-            throw new VmException($"Invalid real input: unexpected character '{(char)ch}' after '.");
+            throw new VmException($"Invalid real input: unexpected character after '.");
         }
 
         float fracPart = 0.0f;
