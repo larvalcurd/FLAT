@@ -13,6 +13,7 @@ public class VmCodegen : IAstVisitor
 
     private readonly Dictionary<string, int> _functionEntries = [];
     private readonly List<(int Index, string Name)> _pendingCalls = [];
+    private readonly Dictionary<ForLoopStatement, string> _loopBounds = [];
     private List<Instruction> _instructions = [];
 
     public List<Instruction> GenerateCode(ProgramNode program)
@@ -20,6 +21,7 @@ public class VmCodegen : IAstVisitor
         _instructions = [];
         _functionEntries.Clear();
         _pendingCalls.Clear();
+        _loopBounds.Clear();
         program.Accept(this);
 
         foreach ((int index, string name) in _pendingCalls)
@@ -37,6 +39,7 @@ public class VmCodegen : IAstVisitor
             declaration.Accept(this);
         }
 
+        DefineLoopBounds(node.Body);
         node.Body.Accept(this);
         List<FunctionDeclaration> functions = node.Declarations.OfType<FunctionDeclaration>().ToList();
         if (functions.Count == 0)
@@ -156,6 +159,7 @@ public class VmCodegen : IAstVisitor
             variable.Accept(this);
         }
 
+        DefineLoopBounds(node.Body);
         node.Body.Accept(this);
         if (node.ReturnsValue)
         {
@@ -196,10 +200,79 @@ public class VmCodegen : IAstVisitor
         _instructions[endJumpIndex] = new Instruction(OpCodes.Jump, _instructions.Count);
     }
 
-    public void Visit(WhileLoopStatement node) =>
-        throw new CodegenException("While is not supported", node.Position);
+    public void Visit(WhileLoopStatement node)
+    {
+        int conditionIndex = _instructions.Count;
+        node.Condition.Accept(this);
+        int falseJumpIndex = _instructions.Count;
+        _instructions.Add(new Instruction(OpCodes.JumpIfFalse));
+        node.LoopBody.Accept(this);
+        _instructions.Add(new Instruction(OpCodes.Jump, conditionIndex));
+        _instructions[falseJumpIndex] = new Instruction(OpCodes.JumpIfFalse, _instructions.Count);
+    }
 
-    public void Visit(ForLoopStatement node) => throw new CodegenException("For is not supported", node.Position);
+    public void Visit(ForLoopStatement node)
+    {
+        string bound = _loopBounds[node];
+        node.StartValue.Accept(this);
+        _instructions.Add(new Instruction(OpCodes.StoreVar, node.CounterName));
+        node.EndValue.Accept(this);
+        _instructions.Add(new Instruction(OpCodes.StoreVar, bound));
+        _instructions.Add(new Instruction(OpCodes.LoadVar, node.CounterName));
+        _instructions.Add(new Instruction(OpCodes.LoadVar, bound));
+        _instructions.Add(new Instruction(OpCodes.Le));
+        int emptyJumpIndex = _instructions.Count;
+        _instructions.Add(new Instruction(OpCodes.JumpIfFalse));
+        int bodyIndex = _instructions.Count;
+        node.LoopBody.Accept(this);
+        _instructions.Add(new Instruction(OpCodes.LoadVar, node.CounterName));
+        _instructions.Add(new Instruction(OpCodes.LoadVar, bound));
+        _instructions.Add(new Instruction(OpCodes.Eq));
+        int incrementJumpIndex = _instructions.Count;
+        _instructions.Add(new Instruction(OpCodes.JumpIfFalse));
+        int endJumpIndex = _instructions.Count;
+        _instructions.Add(new Instruction(OpCodes.Jump));
+        _instructions[incrementJumpIndex] = new Instruction(OpCodes.JumpIfFalse, _instructions.Count);
+        _instructions.Add(new Instruction(OpCodes.LoadVar, node.CounterName));
+        _instructions.Add(new Instruction(OpCodes.Push, 1));
+        _instructions.Add(new Instruction(OpCodes.Add));
+        _instructions.Add(new Instruction(OpCodes.StoreVar, node.CounterName));
+        _instructions.Add(new Instruction(OpCodes.Jump, bodyIndex));
+        _instructions[emptyJumpIndex] = new Instruction(OpCodes.JumpIfFalse, _instructions.Count);
+        _instructions[endJumpIndex] = new Instruction(OpCodes.Jump, _instructions.Count);
+    }
+
+    private void DefineLoopBounds(Statement statement)
+    {
+        switch (statement)
+        {
+            case ForLoopStatement loop:
+                string name = $"$for{_loopBounds.Count}";
+                _loopBounds.Add(loop, name);
+                _instructions.Add(new Instruction(OpCodes.Push, 0));
+                _instructions.Add(new Instruction(OpCodes.DefineVar, name));
+                DefineLoopBounds(loop.LoopBody);
+                break;
+            case WhileLoopStatement loop:
+                DefineLoopBounds(loop.LoopBody);
+                break;
+            case IfElseStatement branch:
+                DefineLoopBounds(branch.ThenBranch);
+                if (branch.ElseBranch is not null)
+                {
+                    DefineLoopBounds(branch.ElseBranch);
+                }
+
+                break;
+            case BlockStatement block:
+                foreach (Statement child in block.Statements)
+                {
+                    DefineLoopBounds(child);
+                }
+
+                break;
+        }
+    }
 
     private static OpCodes ToOpCode(BinaryOperationExpression node)
     {
