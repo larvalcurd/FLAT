@@ -126,6 +126,7 @@ public class VmCodegen : IAstVisitor
 
     public void Visit(VariableDeclaration node)
     {
+        _instructions.Add(new Instruction(OpCodes.Push, 0));
         _instructions.Add(new Instruction(OpCodes.DefineVar, node.Name));
     }
 
@@ -147,8 +148,7 @@ public class VmCodegen : IAstVisitor
         for (int i = node.Parameters.Count - 1; i >= 0; i--)
         {
             VariableDeclaration parameter = node.Parameters[i];
-            parameter.Accept(this);
-            _instructions.Add(new Instruction(OpCodes.StoreVar, parameter.Name));
+            _instructions.Add(new Instruction(OpCodes.DefineVar, parameter.Name));
         }
 
         foreach (VariableDeclaration variable in node.LocalVariables)
