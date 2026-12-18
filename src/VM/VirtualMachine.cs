@@ -1,6 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
-
-using VM.Values;
+﻿using VM.Values;
 
 namespace VM;
 
@@ -326,11 +324,11 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
                         throw new VmException("Unsupported type in Trunc. Trunc expects real type argument");
                     }
 
-                    float valueTrunc = (float)Math.Truncate(value.AsReal());
+                    double valueTrunc = Math.Truncate(value.AsReal());
 
                     if (valueTrunc < int.MinValue || valueTrunc > int.MaxValue)
                     {
-                        throw new VmException("Trunc result out of integer result");
+                        throw new VmException("Trunc result out of integer range");
                     }
 
                     _stack.Push(new Value((int)valueTrunc));
@@ -346,10 +344,10 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
                     }
 
                     float valueReal = value.AsReal();
-                    float valueRound = (float)Math.Round(valueReal, MidpointRounding.AwayFromZero);
+                    double valueRound = Math.Round(valueReal, MidpointRounding.AwayFromZero);
                     if (valueRound < int.MinValue || valueRound > int.MaxValue)
                     {
-                        throw new VmException("Round result out of integer result");
+                        throw new VmException("Round result out of integer range");
                     }
 
                     _stack.Push(new Value((int)valueRound));
@@ -525,6 +523,7 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
     {
         Value b = Pop();
         Value a = Pop();
+        _ = IsOperandSameType(a, b);
         _stack.Push(new Value(op(a, b)));
     }
 
@@ -562,7 +561,7 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
             return ValueType.Bool;
         }
 
-        throw new VmException($"Operands must be a same type!");
+        throw new VmException("Operands must be a same type!");
     }
 
     private record struct ReturnContext(

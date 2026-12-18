@@ -108,9 +108,14 @@ public class InputReader(TextReader input)
         }
 
         ch = input.Read();
+        if (ch == -1 || char.IsAsciiDigit((char)ch))
+        {
+            throw new VmException($"Invalid real input: unexpected character '{(char)ch}' after '.");
+        }
+
         float fracPart = 0.0f;
         float scale = 0.1f;
-        while (ch != -1 && char.IsAsciiDigit((char)ch))
+        while (ch != -1 && !char.IsAsciiDigit((char)ch))
         {
             fracPart += (ch - '0') * scale;
             scale *= 0.1f;
