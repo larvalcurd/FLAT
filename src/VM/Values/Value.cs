@@ -1,6 +1,6 @@
 ﻿namespace VM.Values;
 
-public class Value(object? value)
+public class Value(object? value) : IEquatable<Value>
 {
     private const float Tolerance = 1e-6f;
 
@@ -130,5 +130,15 @@ public class Value(object? value)
             bool b => b ? "true" : "false",
             _ => value.ToString()!,
         };
+    }
+
+    public override bool Equals(object? obj)
+    {
+        return Equals(obj as Value);
+    }
+
+    public override int GetHashCode()
+    {
+        return value != null ? value.GetHashCode() : 0;
     }
 }

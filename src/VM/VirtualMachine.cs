@@ -392,7 +392,7 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
 
             case OpCodes.DefineVar:
                 {
-                    _variables!.DefineVariable(instruction.Operand.AsString(), new Value(0));
+                    _variables!.DefineVariable(instruction.Operand.AsString(), Pop());
                     break;
                 }
 
