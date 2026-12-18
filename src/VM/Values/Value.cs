@@ -4,8 +4,6 @@ namespace VM.Values;
 
 public class Value(object? value) : IEquatable<Value>
 {
-    private const float Tolerance = 1e-6f;
-
     public bool IsNull()
     {
         return value switch
@@ -130,7 +128,7 @@ public class Value(object? value) : IEquatable<Value>
         {
             null => "null",
             bool b => b ? "true" : "false",
-            float f => f.ToString("0.######", CultureInfo.InvariantCulture),
+            float f => FormatReal(f),
             int i => i.ToString(CultureInfo.InvariantCulture),
             _ => value.ToString()!,
         };
@@ -144,5 +142,10 @@ public class Value(object? value) : IEquatable<Value>
     public override int GetHashCode()
     {
         return value != null ? value.GetHashCode() : 0;
+    }
+
+    private static string FormatReal(float val)
+    {
+        return val == 0.0f ? "0" : val.ToString(CultureInfo.InvariantCulture);
     }
 }

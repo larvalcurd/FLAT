@@ -76,7 +76,7 @@ public class VmTests
     public static TheoryData<OpCodes, Value, Value, float> BinaryRealOpCases() => new()
     {
         { Add, new Value(2.5F), new Value(3.7F), 6.2F },
-        { Sub, new Value(10F), new Value(3F), 7F },
+        { Sub, new Value(10.1F), new Value(3F), 7.1F },
         { Mul, new Value(6F), new Value(7F), 42F },
         { Div, new Value(50F), new Value(4F), 12.5F },
         { Div, new Value(-7F), new Value(2F), -3.5F },
@@ -640,6 +640,7 @@ public class VmTests
     {
         IReadOnlyList<Value> stack = RunStack(
             "123",
+            new Instruction(Push, 0),
             new Instruction(DefineVar, "x"),
             new Instruction(Read),
             new Instruction(StoreVar, "x")
@@ -662,6 +663,7 @@ public class VmTests
     {
         IReadOnlyList<Value> stack = RunStack(
             "123",
+            new Instruction(Push, 0),
             new Instruction(DefineVar, "x"),
             new Instruction(Read),
             new Instruction(StoreVar, "x"),
@@ -685,6 +687,7 @@ public class VmTests
         IReadOnlyList<Value> stack = RunStack(
             "123",
             new Instruction(PushVars, 0),
+            new Instruction(Push, 0),
             new Instruction(DefineVar, "x"),
             new Instruction(PushVars, 1),
             new Instruction(Read),
@@ -737,10 +740,12 @@ public class VmTests
         IReadOnlyList<Value> stack = RunStack(
             "5 10",
             new Instruction(PushVars, 0),
+            new Instruction(Push, 0),
             new Instruction(DefineVar, "x"),
             new Instruction(Read),
             new Instruction(StoreVar, "x"),
             new Instruction(PushVars, 1),
+            new Instruction(Push, 0),
             new Instruction(DefineVar, "x"),
             new Instruction(Read),
             new Instruction(StoreVar, "x"),
@@ -784,10 +789,11 @@ public class VmTests
     {
         IReadOnlyList<Value> stack = RunStack(
             "5",
+            new Instruction(Push, 0),
             new Instruction(DefineVar, "x"),
             new Instruction(Read),
             new Instruction(StoreVar, "x"),
-            new Instruction(Call, 6),
+            new Instruction(Call, 7),
             new Instruction(LoadVar, "x"),
             new Instruction(Halt),
             new Instruction(PushVars, 1),
@@ -823,6 +829,7 @@ public class VmTests
             new Instruction(Call, 2),
             new Instruction(Halt),
             new Instruction(PushVars, 1),
+            new Instruction(Push, 0),
             new Instruction(DefineVar, "x"),
             new Instruction(Push, 1),
             new Instruction(Push, 3),
@@ -834,6 +841,7 @@ public class VmTests
             new Instruction(PushVars, 2),
             new Instruction(Push, 2),
             new Instruction(LoadVar, "x"),
+            new Instruction(Push, 0),
             new Instruction(DefineVar, "y"),
             new Instruction(Add),
             new Instruction(StoreVar, "y"),
@@ -998,7 +1006,7 @@ public class VmTests
 
     [Theory]
     [MemberData(nameof(TruncValidCases))]
-    public void Run_TruncWithFloat_PushIntegerResult(Value a, Value expected)
+    public void Run_TruncWithRealValue_PushIntegerResult(Value a, Value expected)
     {
         IReadOnlyList<Value> stack = RunStack(
             "",
@@ -1038,7 +1046,7 @@ public class VmTests
 
     [Theory]
     [MemberData(nameof(RoundValidCases))]
-    public void Run_RoundWithFloat_PushIntegerResult(Value a, Value expected)
+    public void Run_RoundRealValue_PushIntegerResult(Value a, Value expected)
     {
         IReadOnlyList<Value> stack = RunStack(
             "",
@@ -1063,6 +1071,48 @@ public class VmTests
             new Instruction(Push, a),
             new Instruction(Round)
         );
+    }
+
+    public static TheoryData<Value, Value> CastIntToRealCases() => new()
+    {
+        { new Value(-3), new Value(-3.0F) },
+        { new Value(-1), new Value(-1.0F) },
+        { new Value(0), new Value(0.0F) },
+        { new Value(1), new Value(1.0F) },
+        { new Value(3), new Value(3.0F) },
+    };
+
+    [Theory]
+    [MemberData(nameof(CastIntToRealCases))]
+    public void Run_CastIntToReal_PushRealResult(Value a, Value expected)
+    {
+        IReadOnlyList<Value> stack = RunStack(
+            "",
+            new Instruction(Push, a),
+            new Instruction(IntToReal)
+        );
+        Assert.Equal([expected], stack);
+    }
+
+    public static TheoryData<string, string> ReadRealValueCases() => new()
+    {
+        { "1.0", "1" },
+        { "1.234567", "1.234567" },
+        { "1.23456700000", "1.234567" },
+        { "0.0", "0" },
+        { "-0.0", "0" },
+    };
+
+    [Theory]
+    [MemberData(nameof(ReadRealValueCases))]
+    public void Run_ReadAndWriteRealValue_PrintRealValue(string input, string expected)
+    {
+        string output = Run(
+            input,
+            new Instruction(ReadReal),
+            new Instruction(Write)
+            );
+        Assert.Equal(expected, output);
     }
 
     private static VirtualMachine Vm(string input, TextWriter output, params Instruction[] prog)
