@@ -17,6 +17,19 @@ public class InputReader(TextReader input)
         return value;
     }
 
+    public Value ReadReal() => ReadRealCore(out _);
+
+    public Value ReadlnReal()
+    {
+        Value value = ReadRealCore(out bool isLineEnd);
+        if (!isLineEnd)
+        {
+            SkipToEndOfLine();
+        }
+
+        return value;
+    }
+
     private Value ReadIntCore(out bool isLineEnd)
     {
         int ch = GetFirstNotWhiteSpaceSymbol();
@@ -59,6 +72,65 @@ public class InputReader(TextReader input)
 
         isLineEnd = ch is -1 or '\n' or '\r';
         return isNegative ? new Value(-(int)acc) : new Value((int)acc);
+    }
+
+    private Value ReadRealCore(out bool isLineEnd)
+    {
+        int ch = GetFirstNotWhiteSpaceSymbol();
+
+        bool isNegative = false;
+        if (ch == '-')
+        {
+            isNegative = true;
+            ch = input.Read();
+        }
+
+        if (ch == -1)
+        {
+            throw new VmException("Unexpected end of stream after sign");
+        }
+
+        if (!char.IsAsciiDigit((char)ch))
+        {
+            throw new VmException($"Invalid real input: expected digit, got '{(char)ch}'");
+        }
+
+        long intPart = 0;
+        while (ch != -1 && char.IsAsciiDigit((char)ch))
+        {
+            intPart = intPart * 10 + (ch - '0');
+            ch = input.Read();
+        }
+
+        if (ch != '.')
+        {
+            throw new VmException($"Invalid real input: expected '.', got '{(char)ch}'");
+        }
+
+        ch = input.Read();
+        float fracPart = 0.0f;
+        float scale = 0.1f;
+        while (ch != -1 && char.IsAsciiDigit((char)ch))
+        {
+            fracPart += (ch - '0') * scale;
+            scale *= 0.1f;
+            ch = input.Read();
+        }
+
+        if (ch != -1 && !char.IsWhiteSpace((char)ch))
+        {
+            throw new VmException($"Invalid real input: unexpected character '{(char)ch}'");
+        }
+
+        isLineEnd = ch is -1 or '\n' or '\r';
+        float result = intPart + fracPart;
+        result *= isNegative ? -1 : 1;
+        if (float.IsInfinity(result) || float.IsNaN(result))
+        {
+            throw new VmException("Real input is out of range");
+        }
+
+        return new Value(result);
     }
 
     private int GetFirstNotWhiteSpaceSymbol()

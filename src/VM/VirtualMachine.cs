@@ -368,6 +368,18 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
                     break;
                 }
 
+            case OpCodes.ReadReal:
+                {
+                    _stack.Push(_input.ReadReal());
+                    break;
+                }
+
+            case OpCodes.ReadlnReal:
+                {
+                    _stack.Push(_input.ReadlnReal());
+                    break;
+                }
+
             case OpCodes.Write:
                 {
                     _output.Write(Pop());
