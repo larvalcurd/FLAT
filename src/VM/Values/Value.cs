@@ -146,6 +146,17 @@ public class Value(object? value) : IEquatable<Value>
 
     private static string FormatReal(float val)
     {
-        return val == 0.0f ? "0" : val.ToString(CultureInfo.InvariantCulture);
+        if (val == 0.0f)
+        {
+            return "0.0";
+        }
+
+        string result = val.ToString("F6", CultureInfo.InvariantCulture).TrimEnd('0');
+        if (result.EndsWith('.'))
+        {
+            result += "0";
+        }
+
+        return result;
     }
 }

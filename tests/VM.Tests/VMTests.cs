@@ -1096,11 +1096,11 @@ public class VmTests
 
     public static TheoryData<string, string> ReadRealValueCases() => new()
     {
-        { "1.0", "1" },
+        { "1.0", "1.0" },
         { "1.234567", "1.234567" },
         { "1.23456700000", "1.234567" },
-        { "0.0", "0" },
-        { "-0.0", "0" },
+        { "0.0", "0.0" },
+        { "-0.0", "0.0" },
     };
 
     [Theory]
