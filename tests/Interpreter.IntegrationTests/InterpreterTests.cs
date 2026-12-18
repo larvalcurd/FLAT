@@ -181,6 +181,7 @@ public class InterpreterTests
             "", "6\n5\n6\n5\n5\n"
         },
         { "program VariadicFunctions; begin writeln(min(10, 5, -3)); writeln(max(1, 2, 9)); end.", "", "-3\n9\n" },
+        { "program Test; begin if 1 = 2 then write(3) else write(4); end.", "", "4" },
     };
 
     [Theory]

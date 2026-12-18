@@ -176,7 +176,25 @@ public class VmCodegen : IAstVisitor
         _instructions.Add(new Instruction(OpCodes.Return));
     }
 
-    public void Visit(IfElseStatement node) => throw new CodegenException("If is not supported", node.Position);
+    public void Visit(IfElseStatement node)
+    {
+        node.Condition.Accept(this);
+        int falseJumpIndex = _instructions.Count;
+        _instructions.Add(new Instruction(OpCodes.JumpIfFalse));
+        node.ThenBranch.Accept(this);
+
+        if (node.ElseBranch is null)
+        {
+            _instructions[falseJumpIndex] = new Instruction(OpCodes.JumpIfFalse, _instructions.Count);
+            return;
+        }
+
+        int endJumpIndex = _instructions.Count;
+        _instructions.Add(new Instruction(OpCodes.Jump));
+        _instructions[falseJumpIndex] = new Instruction(OpCodes.JumpIfFalse, _instructions.Count);
+        node.ElseBranch.Accept(this);
+        _instructions[endJumpIndex] = new Instruction(OpCodes.Jump, _instructions.Count);
+    }
 
     public void Visit(WhileLoopStatement node) =>
         throw new CodegenException("While is not supported", node.Position);
