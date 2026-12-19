@@ -1,3 +1,4 @@
+using Ast.Declarations;
 using Ast.Expressions;
 
 using Lexer;
@@ -9,6 +10,8 @@ public sealed class AssignmentStatement(string name, Expression value, SourcePos
     public string Name { get; } = name;
 
     public Expression Value { get; } = value;
+
+    public VariableDeclaration? Variable { get; set; }
 
     public override void Accept(IAstVisitor visitor)
     {

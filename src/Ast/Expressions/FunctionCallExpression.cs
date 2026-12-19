@@ -1,3 +1,5 @@
+using Ast.Declarations;
+
 using Lexer;
 
 namespace Ast.Expressions;
@@ -18,6 +20,8 @@ public sealed class FunctionCallExpression : Expression
     public string Name { get; }
 
     public IReadOnlyList<Expression> Arguments { get; }
+
+    public AbstractFunctionDeclaration? Function { get; set; }
 
     public override void Accept(IAstVisitor visitor)
     {

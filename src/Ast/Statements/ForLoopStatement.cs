@@ -1,3 +1,4 @@
+using Ast.Declarations;
 using Ast.Expressions;
 
 using Lexer;
@@ -21,6 +22,8 @@ public sealed class ForLoopStatement(
     public Expression EndValue { get; } = endValue;
 
     public Statement LoopBody { get; } = loopBody;
+
+    public VariableDeclaration? Counter { get; set; }
 
     public override void Accept(IAstVisitor visitor) => visitor.Visit(this);
 }

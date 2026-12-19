@@ -10,8 +10,14 @@ public class ReturnCheckPass : AbstractPass
     public override void Visit(FunctionDeclaration node)
     {
         _currFunction = node;
-        base.Visit(node);
-        _currFunction = null;
+        try
+        {
+            base.Visit(node);
+        }
+        finally
+        {
+            _currFunction = null;
+        }
     }
 
     public override void Visit(ReturnStatement node)
@@ -21,6 +27,7 @@ public class ReturnCheckPass : AbstractPass
             throw new SemanticException("Return is only allowed in subprogram", node.Position);
         }
 
+        node.Subprogram = _currFunction;
         switch (_currFunction.ReturnsValue)
         {
             case true when node.Value == null:

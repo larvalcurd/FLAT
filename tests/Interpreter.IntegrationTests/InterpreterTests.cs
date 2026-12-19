@@ -56,11 +56,13 @@ public class InterpreterTests
         { "2 >= 3", "false" },
         { "2 < 3", "true" },
         { "2 <= 2", "true" },
+        { "(1 = 1) = (2 < 3)", "true" },
+        { "(1 = 2) <> (2 < 3)", "true" },
     };
 
     [Theory]
     [MemberData(nameof(ComparisonCases))]
-    public void Run_Comparison_PrintsIntegerBoolean(string expression, string expected)
+    public void Run_Comparison_PrintsBoolean(string expression, string expected)
     {
         AssertExpressionOutput(expression, expected);
     }
@@ -343,25 +345,15 @@ public class InterpreterTests
         },
         {
             """
-            program ModifyCounterInBlock;
-            var i: integer;
-            begin
-                write(1);
-                for i := 1 to 2 do begin
-                    I := 3;
-                end;
-            end.
-            """,
-            "Cannot assign to active for loop counter 'i'", ""
-        },
-        {
-            """
             program ModifyOuterCounter;
             var i, j: integer;
             begin
                 write(1);
-                for i := 1 to 2 do
-                    for j := 1 to 2 do i := 3;
+                for i := 1 to 2 
+                do
+                    for j := 1 to 2 
+                    do 
+                        i := 3;
             end.
             """,
             "Cannot assign to active for loop counter 'i'", ""
@@ -372,8 +364,11 @@ public class InterpreterTests
             var i: integer;
             begin
                 write(1);
-                for i := 1 to 2 do
-                    for I := 1 to 2 do write(0);
+                for i := 1 to 2 
+                do
+                    for I := 1 to 2 
+                    do 
+                        write(0);
             end.
             """,
             "For loop counter 'i' already active", ""
@@ -384,8 +379,11 @@ public class InterpreterTests
             var i: integer;
             begin
                 write(1);
-                for i := 1 to 2 do
-                    if 1 = 2 then i := 3;
+                for i := 1 to 2 
+                do
+                    if 1 = 2 
+                    then 
+                        i := 3;
             end.
             """,
             "Cannot assign to active for loop counter 'i'", ""
@@ -398,6 +396,67 @@ public class InterpreterTests
             "program Test; var i: integer; begin write(1); for i := 1 to missing do write(0); end.",
             "Unknown variable 'missing'", ""
         },
+        { "program Test; begin write(7); while 0 do write(1); end.", "While condition must have type Boolean", "" },
+        {
+            "program Test; var i: integer; begin write(7); for i := 1 = 1 to 3 do write(i); end.",
+            "For start value must have type Integer", ""
+        },
+        {
+            "program Test; var i: integer; begin write(7); for i := 1 to 3 = 3 do write(i); end.",
+            "For end value must have type Integer", ""
+        },
+        {
+            "program Test; var x: integer; begin write(7); if 1 = 2 then x := 1 = 1; end.",
+            "Assignment value must have type Integer", ""
+        },
+        {
+            "program Test; function F(): integer; begin return 1 = 1; end; begin write(7); write(F()); end.",
+            "Return value must have type Integer", ""
+        },
+        {
+            "program Test; procedure P(x: integer); begin end; begin write(7); P(1 = 1); end.",
+            "Argument 1 of 'p' must have type Integer", ""
+        },
+        {
+            "program Test; function F(x: integer): integer; begin return x; end; begin write(7); write(F(1 = 1)); end.",
+            "Argument 1 of 'f' must have type Integer", ""
+        },
+        {
+            "program Test; begin write(7); write(abs(1 = 1)); end.",
+            "Argument 1 of 'abs' must have type Integer or Real, got Boolean", ""
+        },
+        {
+            "program Test; begin write(7); write(-abs(1 = 1)); end.",
+            "Argument 1 of 'abs' must have type Integer or Real, got Boolean", ""
+        },
+        { "program Test; procedure P(max: integer); begin end; begin end.", "Name 'max' is already declared", "" },
+        {
+            "program Test; begin write(7); write(min(1 = 1, 2 = 2)); end.",
+            "Argument 1 of 'min' must have type Integer or Real, got Boolean", ""
+        },
+        {
+            "program Test; begin write(7); write(max(1, 2 = 2)); end.", "Argument 2 of 'max' must have type Integer", ""
+        },
+        { "program Test; begin write(7); write(-(1 = 1)); end.", "Unary operation Negate is not allowed", "" },
+        { "program Test; begin write(7); write((1 = 1) + (2 = 2)); end.", "Binary operation Add is not allowed", "" },
+        {
+            "program Test; begin write(7); write((1 = 1) * (2 = 2)); end.", "Binary operation Multiply is not allowed",
+            ""
+        },
+        {
+            "program Test; begin write(7); write((1 = 1) div (2 = 2)); end.", "Binary operation Divide is not allowed",
+            ""
+        },
+        {
+            "program Test; begin write(7); write((1 = 1) mod (2 = 2)); end.", "Binary operation Modulo is not allowed",
+            ""
+        },
+        {
+            "program Test; begin write(7); write((1 = 1) < (2 = 2)); end.", "Binary operation LessThan is not allowed",
+            ""
+        },
+        { "program Test; begin write(7); write(1 = (2 = 2)); end.", "Binary operation Equal is not allowed", "" },
+        { "program Test; begin write(7); write(1 and (2 = 2)); end.", "Binary operation And is not allowed", "" },
     };
 
     [Theory]

@@ -75,11 +75,12 @@ public class Parser
         Token keyword = Advance();
         Token name = Expect(TokenType.Identifier);
         List<VariableDeclaration> parameters = ParseParameterDeclarationList();
-        bool returnsValue = keyword.Type == TokenType.Function;
-        if (returnsValue)
+        DataType? returnType = null;
+        if (keyword.Type == TokenType.Function)
         {
             Expect(TokenType.Colon);
             Expect(TokenType.Integer);
+            returnType = DataType.Integer;
         }
 
         Expect(TokenType.Semicolon);
@@ -87,7 +88,14 @@ public class Parser
         BlockStatement body = ParseBlock();
         Expect(TokenType.Semicolon);
 
-        return new FunctionDeclaration(name.Value, returnsValue, parameters, localVariables, body, name.Position);
+        return new FunctionDeclaration(
+            name.Value,
+            returnType,
+            parameters,
+            localVariables,
+            body,
+            name.Position
+        );
     }
 
     private List<VariableDeclaration> ParseParameterDeclarationList()
