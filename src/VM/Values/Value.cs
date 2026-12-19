@@ -1,7 +1,18 @@
-﻿namespace VM.Values;
+﻿using System.Globalization;
+
+namespace VM.Values;
 
 public class Value(object? value) : IEquatable<Value>
 {
+    public bool IsNull()
+    {
+        return value switch
+        {
+            null => true,
+            _ => false,
+        };
+    }
+
     public bool IsInt()
     {
         return value switch
@@ -13,15 +24,23 @@ public class Value(object? value) : IEquatable<Value>
 
     public int AsInt()
     {
-        return (int)(value ?? throw new VmException("The value cannot be cast like integer"));
+        return value switch
+        {
+            int i => i,
+            _ => throw new VmException("The value cannot be cast like integer"),
+        };
     }
 
     public string AsString()
     {
-        return (string)(value ?? throw new VmException("The value cannot be cast like string"));
+        return value switch
+        {
+            string s => s,
+            _ => throw new VmException("The value cannot be cast like string"),
+        };
     }
 
-    public bool IsFloat()
+    public bool IsReal()
     {
         return value switch
         {
@@ -30,33 +49,88 @@ public class Value(object? value) : IEquatable<Value>
         };
     }
 
-    public float AsFloat()
-    {
-        return (float)(value ?? throw new VmException("The value cannot be cast like float"));
-    }
-
-    public bool IsNull()
+    public float AsReal()
     {
         return value switch
         {
-            null => true,
+            float f => f,
+            _ => throw new VmException("The value cannot be cast like real"),
+        };
+    }
+
+    public bool IsBool()
+    {
+        return value switch
+        {
+            bool => true,
             _ => false,
+        };
+    }
+
+    public bool AsBool()
+    {
+        return value switch
+        {
+            bool b => b,
+            _ => throw new VmException("The value cannot be cast like boolean"),
         };
     }
 
     public bool Equals(Value? other)
     {
-        if (other is null)
+        if (other == null)
         {
             return false;
         }
 
         return value switch
         {
-            string s => other.AsString() == s,
             int i => other.AsInt() == i,
-            float f => other.AsFloat() == f,
-            _ => throw new VmException("The value type is not supported"),
+            float f => other.AsReal() == f,
+            bool b => other.AsBool() == b,
+            _ => throw new VmException($"Cannot compare {this} with {other}"),
+        };
+    }
+
+    public bool LessThan(Value? other)
+    {
+        if (other == null)
+        {
+            return false;
+        }
+
+        return value switch
+        {
+            int i => i < other.AsInt(),
+            float f => f < other.AsReal(),
+            _ => throw new VmException($"Cannot compare {this} and {other}"),
+        };
+    }
+
+    public bool LessThanOrEqual(Value? other)
+    {
+        if (other == null)
+        {
+            return false;
+        }
+
+        return value switch
+        {
+            int i => i <= other.AsInt(),
+            float f => f <= other.AsReal(),
+            _ => throw new VmException($"Cannot compare {this} and {other}"),
+        };
+    }
+
+    public override string ToString()
+    {
+        return value switch
+        {
+            null => "null",
+            bool b => b ? "true" : "false",
+            float f => FormatReal(f),
+            int i => i.ToString(CultureInfo.InvariantCulture),
+            _ => value.ToString()!,
         };
     }
 
@@ -67,16 +141,22 @@ public class Value(object? value) : IEquatable<Value>
 
     public override int GetHashCode()
     {
-        return value?.GetHashCode() ?? 0;
+        return value != null ? value.GetHashCode() : 0;
     }
 
-    public override string ToString()
+    private static string FormatReal(float val)
     {
-        return value switch
+        if (val == 0.0f)
         {
-            null => "null",
-            bool b => b ? "true" : "false",
-            _ => value.ToString()!,
-        };
+            return "0.0";
+        }
+
+        string result = val.ToString("F6", CultureInfo.InvariantCulture).TrimEnd('0');
+        if (result.EndsWith('.'))
+        {
+            result += "0";
+        }
+
+        return result;
     }
 }
