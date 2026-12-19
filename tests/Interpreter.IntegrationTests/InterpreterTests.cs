@@ -181,6 +181,53 @@ public class InterpreterTests
             "", "6\n5\n6\n5\n5\n"
         },
         { "program VariadicFunctions; begin writeln(min(10, 5, -3)); writeln(max(1, 2, 9)); end.", "", "-3\n9\n" },
+        { "program Test; begin if 1 = 2 then write(read()) else write(3); end.", "", "3" },
+        { "program Test; var i: integer; begin for i := read() to read() do write(i); end.", "2 4", "234" },
+        {
+            "program Test; var i: integer; begin for i := 2147483647 to 2147483647 do write(1); write(i); end.", "",
+            "12147483647"
+        },
+        {
+            "program Test; var i: integer; begin for i := 1 to 2 do write(i);  write(i); for i := 3 to 4 do write(i); write(i); end.",
+            "", "122344"
+        },
+        {
+            """
+            program Test; 
+            function F(): integer; 
+            var i: integer; 
+            begin 
+              for i := 1 to 3 
+              do 
+                if i = 2
+                then 
+                  return i;
+              return 1; 
+            end; 
+            begin 
+              write(F()); 
+            end.
+            """,
+            "", "2"
+        },
+        {
+            """
+            program Test;
+            var i, n: integer;
+            begin 
+              n := 1;
+              while n <= 2 
+              do 
+                begin 
+                  for i := 1 to n 
+                  do 
+                    write(i);
+                  n := n + 1; 
+                end; 
+            end.
+            """,
+            "", "112"
+        },
     };
 
     [Theory]
