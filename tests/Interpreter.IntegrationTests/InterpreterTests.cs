@@ -50,12 +50,12 @@ public class InterpreterTests
 
     public static TheoryData<string, string> ComparisonCases() => new()
     {
-        { "1 + 2 = 3", "1" },
-        { "2 <> 2", "0" },
-        { "3 > 2", "1" },
-        { "2 >= 3", "0" },
-        { "2 < 3", "1" },
-        { "2 <= 2", "1" },
+        { "1 + 2 = 3", "true" },
+        { "2 <> 2", "false" },
+        { "3 > 2", "true" },
+        { "2 >= 3", "false" },
+        { "2 < 3", "true" },
+        { "2 <= 2", "true" },
     };
 
     [Theory]

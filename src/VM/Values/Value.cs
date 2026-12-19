@@ -4,6 +4,8 @@ namespace VM.Values;
 
 public class Value(object? value) : IEquatable<Value>
 {
+    private const float Tolerance = 1e-6F;
+
     public bool IsNull()
     {
         return value switch
@@ -86,7 +88,7 @@ public class Value(object? value) : IEquatable<Value>
         return value switch
         {
             int i => other.AsInt() == i,
-            float f => other.AsReal() == f,
+            float f => Math.Abs(other.AsReal() - f) < Tolerance,
             bool b => other.AsBool() == b,
             _ => throw new VmException($"Cannot compare {this} with {other}"),
         };
