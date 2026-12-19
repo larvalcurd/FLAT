@@ -78,7 +78,7 @@ public class Value(object? value) : IEquatable<Value>
 
     public bool Equals(Value? other)
     {
-        if (other is null)
+        if (other == null)
         {
             return false;
         }
@@ -94,7 +94,7 @@ public class Value(object? value) : IEquatable<Value>
 
     public bool LessThan(Value? other)
     {
-        if (other is null)
+        if (other == null)
         {
             return false;
         }
@@ -109,7 +109,7 @@ public class Value(object? value) : IEquatable<Value>
 
     public bool LessThanOrEqual(Value? other)
     {
-        if (other is null)
+        if (other == null)
         {
             return false;
         }

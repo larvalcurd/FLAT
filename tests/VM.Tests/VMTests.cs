@@ -372,6 +372,28 @@ public class VmTests
         Assert.Equal([new Value(expected)], stack);
     }
 
+    public static TheoryData<OpCodes, float, float, float, int> MinMaxRealCases() => new()
+    {
+        { Min, 2.2F, 1.2F, 1.2F, 2 },
+        { Min, -2.2F, -1.2F, -2.2F, 2 },
+        { Min, -1.2F, 1.2F, -1.2F, 2 },
+        { Max, 2.2F, 1.2F, 2.2F, 2 },
+        { Max, -2.2F, -1.2F, -1.2F, 2 },
+        { Max, -1.2F, 1.2F, 1.2F, 2 },
+    };
+
+    [Theory]
+    [MemberData(nameof(MinMaxRealCases))]
+    public void Run_MinOrMaxRealBinary_PushesSelectedValue(OpCodes op, float a, float b, float expected, int count)
+    {
+        IReadOnlyList<Value> stack = RunStack(
+            "",
+            new Instruction(Push, a),
+            new Instruction(Push, b),
+            new Instruction(op, count));
+        Assert.Equal([new Value(expected)], stack);
+    }
+
     public static TheoryData<OpCodes, int, int> MinMaxWithLessThanTwoArgsCases() => new()
     {
         { Min, 2, 1 }, { Max, 2, 1 },
@@ -402,17 +424,52 @@ public class VmTests
             new Instruction(op, count));
     }
 
-    public static TheoryData<int, int> AbsCases() => new() { { 1, 1 }, { -1, 1 }, { 0, 0 }, };
+    public static TheoryData<OpCodes, Value, Value, int> MinMaxInvalidTypeOfArgsCases() => new()
+    {
+        { Min, new Value(true), new Value(false), 2 },
+        { Max, new Value(true), new Value(false), 2 },
+    };
+
+    [Theory]
+    [MemberData(nameof(MinMaxInvalidTypeOfArgsCases))]
+    public void Run_MinMaxInvalidTypeOfArgs_Throws(OpCodes op, Value a, Value b, int count)
+    {
+        AssertVmThrows(
+            "",
+            new Instruction(Push, a),
+            new Instruction(Push, b),
+            new Instruction(op, count));
+    }
+
+    public static TheoryData<Value, Value> AbsCases() => new()
+    {
+        { new Value(1), new Value(1) },
+        { new Value(-1), new Value(1) },
+        { new Value(0), new Value(0) },
+        { new Value(1.1F), new Value(1.1F) },
+        { new Value(-1.1F), new Value(1.1F) },
+        { new Value(0.0F), new Value(0.0F) },
+    };
 
     [Theory]
     [MemberData(nameof(AbsCases))]
-    public void Run_AbsInstruction_PushesAbsoluteValue(int a, int expected)
+    public void Run_AbsInstruction_PushesAbsoluteValue(Value a, Value expected)
     {
         IReadOnlyList<Value> stack = RunStack(
             "",
             new Instruction(Push, a),
             new Instruction(Abs));
-        Assert.Equal([new Value(expected)], stack);
+        Assert.Equal([expected], stack);
+    }
+
+    [Fact]
+    public void Run_AbsOnBool_Throws()
+    {
+        AssertVmThrows(
+            "",
+            new Instruction(Push, true),
+            new Instruction(Abs)
+            );
     }
 
     [Fact]
@@ -630,7 +687,9 @@ public class VmTests
     {
         AssertVmThrows(
             "",
-            new Instruction(OpCodes.DefineVar, "x"),
+            new Instruction(Push, 0),
+            new Instruction(DefineVar, "x"),
+            new Instruction(Push, 0),
             new Instruction(OpCodes.DefineVar, "x")
         );
     }
@@ -1094,6 +1153,38 @@ public class VmTests
         Assert.Equal([expected], stack);
     }
 
+    public static TheoryData<Value> IntToRealInvalidTypeCases() =>
+    [
+        new(1.0F),
+        new(true)
+    ];
+
+    public static TheoryData<OpCodes, Value> RealConversionToIntOverflowCases() => new()
+    {
+        { Trunc, new Value(3e9F) },
+        { Trunc, new Value(-3e9F) },
+        { Round, new Value(3e9F) },
+        { Round, new Value(-3e9F) },
+    };
+
+    [Theory]
+    [MemberData(nameof(RealConversionToIntOverflowCases))]
+    public void Run_RealConversionToIntOverflow_Throws(OpCodes op, Value a)
+    {
+        AssertVmThrows(
+            "",
+            new Instruction(Push, a),
+            new Instruction(op));
+    }
+
+    [Theory]
+    [MemberData(nameof(IntToRealInvalidTypeCases))]
+    public void Run_IntToRealWithInvalidType_Throws(Value a)
+        => AssertVmThrows(
+            "",
+            new Instruction(Push, a),
+            new Instruction(IntToReal));
+
     public static TheoryData<string, string> ReadRealValueCases() => new()
     {
         { "1.0", "1.0" },
@@ -1101,6 +1192,7 @@ public class VmTests
         { "1.23456700000", "1.234567" },
         { "0.0", "0.0" },
         { "-0.0", "0.0" },
+        { "0.000001121212121", "0.000001" },
     };
 
     [Theory]
@@ -1113,6 +1205,41 @@ public class VmTests
             new Instruction(Write)
             );
         Assert.Equal(expected, output);
+    }
+
+    public static TheoryData<string> ReadRealInvalidCases() =>
+    [
+        " ",
+        "-",
+        "abc",
+        "123",
+        "123,5",
+        "123.",
+        "123.abc",
+        "123.578a",
+        "3402823500000000000000000000000000000000.00",
+        "-340282350000000000000000000000000000000.00",
+    ];
+
+    [Theory]
+    [MemberData(nameof(ReadRealInvalidCases))]
+    public void Run_ReadInvalidRealValue_Throws(string input)
+    {
+        AssertVmThrows(
+            input,
+            new Instruction(ReadReal)
+            );
+    }
+
+    [Fact]
+    public void Run_ReadlnReal_SkipsRestOfLine()
+    {
+        IReadOnlyList<Value> stack = RunStack(
+            "1.5 99\n2.5\n",
+            new Instruction(ReadlnReal),
+            new Instruction(ReadlnReal),
+            new Instruction(Halt));
+        Assert.Equal([new Value(2.5F), new Value(1.5F)], stack);
     }
 
     private static VirtualMachine Vm(string input, TextWriter output, params Instruction[] prog)

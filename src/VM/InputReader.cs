@@ -95,7 +95,7 @@ public class InputReader(TextReader input)
             throw new VmException($"Invalid real input: expected digit, got '{(char)ch}'");
         }
 
-        long intPart = 0;
+        float intPart = 0;
         while (ch != -1 && char.IsAsciiDigit((char)ch))
         {
             intPart = intPart * 10 + (ch - '0');
