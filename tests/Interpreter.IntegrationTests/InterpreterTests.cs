@@ -1,4 +1,6 @@
-﻿namespace Interpreter.IntegrationTests;
+﻿using System.Globalization;
+
+namespace Interpreter.IntegrationTests;
 
 public class InterpreterTests
 {
@@ -67,8 +69,78 @@ public class InterpreterTests
         AssertExpressionOutput(expression, expected);
     }
 
+    public static TheoryData<string, string> RealExpressionCases() => new()
+    {
+        { "1.5 + 2.0 * 3.0 / 4.0", "3.0" },
+        { "-7.0 / 2.0", "-3.5" },
+        { "(16777216.0 + 1.0) - 16777216.0", "0.0" },
+        { "0.1 + 0.2", "0.3" },
+        { "1.0 = 1.0000001", "false" },
+        { "-0.0 = 0.0", "true" },
+        { "min(abs(-2.5), 3.0, max(1.0, 4.0))", "2.5" },
+        { "inttoreal(6) / 4.0", "1.5" },
+        { "trunc(-2.9)", "-2" },
+        { "round(2.5)", "3" },
+        { "round(-2.5)", "-3" },
+        { "3000000000.0", "3000000000.0" },
+        { "340282346638528859811704183484516925440.0", "340282000000000000000000000000000000000.0" },
+        { "340282346638528859811704183484516925441.0 = 340282346638528859811704183484516925440.0", "true" },
+    };
+
+    [Theory]
+    [MemberData(nameof(RealExpressionCases))]
+    public void Run_RealExpression_PrintsResult(string expression, string expected)
+    {
+        AssertExpressionOutput(expression, expected);
+    }
+
+    [Fact]
+    public void Run_RealInputAndOutput_UseDecimalPointAcrossCultures()
+    {
+        CultureInfo previous = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
+        try
+        {
+            AssertProgramOutput(
+                "program Test; begin writeln(readlnreal() + 0.5); writeln(readreal()); end.",
+                "1.25 ignored\r\n2.75",
+                "1.75\n2.75\n"
+            );
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
+    }
+
     public static TheoryData<string, string, string> ValidProgramCases() => new()
     {
+        {
+            """
+            program Test;
+            var x, y: real;
+
+            function Calc(a, b: real; i: integer): real;
+            var local: real;
+            begin
+                return local + a * b / inttoreal(i);
+            end;
+
+            function DefaultReal(): real;
+            begin
+            end;
+
+            begin
+                writeln(x);
+                writeln(y);
+                x := Calc(2.0, 3.0, 4);
+                writeln(x);
+                writeln(DefaultReal());
+            end.
+            """,
+            "",
+            "0.0\n0.0\n1.5\n0.0\n"
+        },
         {
             "program Test; var i, j: integer; begin if 1 = 1 then write(1) else write(2); if 1 = 2 then write(3); end.",
             "",
@@ -236,24 +308,57 @@ public class InterpreterTests
     [MemberData(nameof(ValidProgramCases))]
     public void Run_Program_UsesProvidedInputAndOutput(string source, string inputText, string expected)
     {
-        using StringReader input = new(inputText);
-        using StringWriter output = new();
-        using StringWriter errors = new();
-
-        int exitCode = Interpreter.Run(source, input, output, errors);
-
-        Assert.Equal(0, exitCode);
-        Assert.Equal(expected, output.ToString());
-        Assert.Empty(errors.ToString());
+        AssertProgramOutput(source, inputText, expected);
     }
 
     public static TheoryData<string, string, string> InvalidProgramCases() => new()
     {
+        { "program Test; begin write(7); writeln(1 + 2.0); end.", "Binary operation Add is not allowed", "" },
+        { "program Test; begin write(7); writeln(1 / 2); end.", "Binary operation RealDivide is not allowed", "" },
+        { "program Test; begin write(7); writeln(1.0 div 2.0); end.", "Binary operation Divide is not allowed", "" },
+        { "program Test; begin write(7); writeln(1.0 mod 2.0); end.", "Binary operation Modulo is not allowed", "" },
+        { "program Test; begin write(7); writeln(1.0 < 2); end.", "Binary operation LessThan is not allowed", "" },
+        {
+            "program Test; var x: real; begin write(7); x := 1; end.",
+            "Assignment value must have type Real, got Integer", ""
+        },
+        {
+            "program Test; procedure P(x: real); begin end; begin write(7); P(1); end.",
+            "Argument 1 of 'p' must have type Real, got Integer", ""
+        },
+        {
+            "program Test; function F(): real; begin return 1; end; begin write(7); writeln(F()); end.",
+            "Return value must have type Real, got Integer", ""
+        },
+        { "program Test; begin write(7); writeln(trunc(1)); end.", "Argument 1 of 'trunc' must have type Real", "" },
+        { "program Test; begin write(7); writeln(round(1)); end.", "Argument 1 of 'round' must have type Real", "" },
+        {
+            "program Test; begin write(7); writeln(inttoreal(1.0)); end.",
+            "Argument 1 of 'inttoreal' must have type Integer", ""
+        },
+        {
+            "program Test; begin write(7); writeln(min(1.0, 2)); end.",
+            "Argument 2 of 'min' must have type Real, got Integer", ""
+        },
+        {
+            "program Test; var i: real; begin write(7); for i := 1 to 3 do write(i); end.",
+            "For counter must have type Integer, got Real", ""
+        },
+        {
+            "program Test; begin write(7); writeln(400000000000000000000000000000000000000.0); end.",
+            "Real is out of range", ""
+        },
+        {
+            "program Test; begin write(7); writeln(300000000000000000000000000000000000000.0 * 2.0); end.",
+            "Real result is out of range", "7"
+        },
+        { "program Test; begin write(7); writeln(1.0 / -0.0); end.", "Division by zero", "7" },
+        { "program Test; begin write(7); writeln(trunc(3000000000.0)); end.", "Trunc result out of integer range", "7" },
         { "program Test; begin write(7); end. extra", "Expected Eof", "" },
         { "program Test; begin write(7);", "Expected End", "" },
         { "program Test; begin var end.", "Expected a statement, found Var", "" },
-        { "program Test; begin / end.", "Lexical error", "" },
-        { "program Test;\nvar x: type;\nbegin end.", "Expected Integer, found Identifier at line 2, column 7", "" },
+        { "program Test; begin / end.", "Expected a statement, found Slash", "" },
+        { "program Test;\nvar x: type;\nbegin end.", "Expected Integer or Real, found Identifier at line 2, column 7", "" },
         {
             "program Test;\nvar x: integer;\nX: integer;\nbegin end.",
             "Name 'x' is already declared at line 3, column 0", ""
@@ -471,6 +576,19 @@ public class InterpreterTests
         Assert.Equal(1, exitCode);
         Assert.Equal(expectedOutput, output.ToString());
         Assert.Contains(expectedError, errors.ToString());
+    }
+
+    private static void AssertProgramOutput(string source, string inputText, string expected)
+    {
+        using StringReader input = new(inputText);
+        using StringWriter output = new();
+        using StringWriter errors = new();
+
+        int exitCode = Interpreter.Run(source, input, output, errors);
+
+        Assert.Equal(0, exitCode);
+        Assert.Equal(expected, output.ToString());
+        Assert.Empty(errors.ToString());
     }
 
     private static void AssertExpressionOutput(string expression, string expected)

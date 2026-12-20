@@ -4,6 +4,7 @@ using Ast.Expressions;
 using Ast.Statements;
 
 using VM;
+using VM.Values;
 
 namespace CodeGeneration;
 
@@ -73,7 +74,7 @@ public class VmCodegen : IAstVisitor
 
     public void Visit(LiteralExpression node)
     {
-        _instructions.Add(new Instruction(OpCodes.Push, node.Value));
+        _instructions.Add(new Instruction(OpCodes.Push, new Value(node.Value)));
     }
 
     public void Visit(UnaryOperationExpression node)
@@ -104,21 +105,26 @@ public class VmCodegen : IAstVisitor
             argument.Accept(this);
         }
 
-        OpCodes? operation = node.Name switch
+        if (node.Function is BuiltinFunctionDeclaration builtin)
         {
-            BuiltinFunctionNames.Read => OpCodes.Read,
-            BuiltinFunctionNames.Readln => OpCodes.Readln,
-            BuiltinFunctionNames.Abs => OpCodes.Abs,
-            BuiltinFunctionNames.Min => OpCodes.Min,
-            BuiltinFunctionNames.Max => OpCodes.Max,
-            _ => null,
-        };
+            OpCodes operation = builtin.Name switch
+            {
+                BuiltinFunctionNames.Read => OpCodes.Read,
+                BuiltinFunctionNames.Readln => OpCodes.Readln,
+                BuiltinFunctionNames.Abs => OpCodes.Abs,
+                BuiltinFunctionNames.Min => OpCodes.Min,
+                BuiltinFunctionNames.Max => OpCodes.Max,
+                BuiltinFunctionNames.ReadReal => OpCodes.ReadReal,
+                BuiltinFunctionNames.ReadlnReal => OpCodes.ReadlnReal,
+                BuiltinFunctionNames.IntToReal => OpCodes.IntToReal,
+                BuiltinFunctionNames.Trunc => OpCodes.Trunc,
+                BuiltinFunctionNames.Round => OpCodes.Round,
+                _ => throw new CodegenException($"Unknown built-in function '{builtin.Name}'", node.Position),
+            };
 
-        if (operation is OpCodes builtinOpCode)
-        {
-            _instructions.Add(builtinOpCode is OpCodes.Min or OpCodes.Max
-                ? new Instruction(builtinOpCode, node.Arguments.Count)
-                : new Instruction(builtinOpCode)
+            _instructions.Add(builtin.Signature.RepeatArguments
+                ? new Instruction(operation, node.Arguments.Count)
+                : new Instruction(operation)
             );
             return;
         }
@@ -129,7 +135,7 @@ public class VmCodegen : IAstVisitor
 
     public void Visit(VariableDeclaration node)
     {
-        _instructions.Add(new Instruction(OpCodes.Push, 0));
+        PushDefaultValue(node.DeclaredType);
         _instructions.Add(new Instruction(OpCodes.DefineVar, node.Name));
     }
 
@@ -161,9 +167,9 @@ public class VmCodegen : IAstVisitor
 
         DefineLoopBounds(node.Body);
         node.Body.Accept(this);
-        if (node.ReturnsValue)
+        if (node.ReturnType is DataType type)
         {
-            _instructions.Add(new Instruction(OpCodes.Push, 0));
+            PushDefaultValue(type);
         }
 
         _instructions.Add(new Instruction(OpCodes.Return));
@@ -242,6 +248,14 @@ public class VmCodegen : IAstVisitor
         _instructions[endJumpIndex] = new Instruction(OpCodes.Jump, _instructions.Count);
     }
 
+    private void PushDefaultValue(DataType type)
+    {
+        _instructions.Add(type == DataType.Real
+            ? new Instruction(OpCodes.Push, 0.0F)
+            : new Instruction(OpCodes.Push, 0)
+        );
+    }
+
     private void DefineLoopBounds(Statement statement)
     {
         switch (statement)
@@ -281,7 +295,7 @@ public class VmCodegen : IAstVisitor
             BinaryOperation.Add => OpCodes.Add,
             BinaryOperation.Subtract => OpCodes.Sub,
             BinaryOperation.Multiply => OpCodes.Mul,
-            BinaryOperation.Divide => OpCodes.Div,
+            BinaryOperation.Divide or BinaryOperation.RealDivide => OpCodes.Div,
             BinaryOperation.Modulo => OpCodes.Mod,
             BinaryOperation.And => OpCodes.And,
             BinaryOperation.Or => OpCodes.Or,

@@ -6,6 +6,7 @@
         <RootNamespace>Parsing</RootNamespace>
     </PropertyGroup>
     <ItemGroup>
+        <Compile Include="..\Shared\RealNumber.cs"/>
         <ProjectReference Include="..\Ast\Ast.csproj"/>
         <ProjectReference Include="..\Lexer\Lexer.csproj"/>
     </ItemGroup>

@@ -1,4 +1,8 @@
-﻿using VM.Values;
+﻿using System.Text;
+
+using MicroPascal;
+
+using VM.Values;
 
 namespace VM;
 
@@ -95,10 +99,11 @@ public class InputReader(TextReader input)
             throw new VmException($"Invalid real input: expected digit, got '{(char)ch}'");
         }
 
-        float intPart = 0;
+        StringBuilder text = new();
+
         while (ch != -1 && char.IsAsciiDigit((char)ch))
         {
-            intPart = intPart * 10 + (ch - '0');
+            text.Append((char)ch);
             ch = input.Read();
         }
 
@@ -107,18 +112,16 @@ public class InputReader(TextReader input)
             throw new VmException($"Invalid real input: expected '.', got '{(char)ch}'");
         }
 
+        text.Append('.');
         ch = input.Read();
         if (ch == -1 || !char.IsAsciiDigit((char)ch))
         {
             throw new VmException($"Invalid real input: unexpected character after '.'");
         }
 
-        float fracPart = 0.0f;
-        float scale = 0.1f;
         while (ch != -1 && char.IsAsciiDigit((char)ch))
         {
-            fracPart += (ch - '0') * scale;
-            scale *= 0.1f;
+            text.Append((char)ch);
             ch = input.Read();
         }
 
@@ -128,14 +131,13 @@ public class InputReader(TextReader input)
         }
 
         isLineEnd = ch is -1 or '\n' or '\r';
-        float result = intPart + fracPart;
-        result *= isNegative ? -1 : 1;
-        if (float.IsInfinity(result) || float.IsNaN(result))
+
+        if (!RealNumber.TryParse(text.ToString(), out float result))
         {
             throw new VmException("Real input is out of range");
         }
 
-        return new Value(result);
+        return new Value(isNegative ? -result : result);
     }
 
     private int GetFirstNotWhiteSpaceSymbol()

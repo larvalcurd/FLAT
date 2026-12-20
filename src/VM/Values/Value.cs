@@ -4,8 +4,6 @@ namespace VM.Values;
 
 public class Value(object? value) : IEquatable<Value>
 {
-    private const float Tolerance = 1e-6F;
-
     public bool IsNull()
     {
         return value switch
@@ -88,7 +86,7 @@ public class Value(object? value) : IEquatable<Value>
         return value switch
         {
             int i => other.AsInt() == i,
-            float f => Math.Abs(other.AsReal() - f) < Tolerance,
+            float f => other.AsReal() == f,
             bool b => other.AsBool() == b,
             _ => throw new VmException($"Cannot compare {this} with {other}"),
         };
@@ -146,19 +144,37 @@ public class Value(object? value) : IEquatable<Value>
         return value != null ? value.GetHashCode() : 0;
     }
 
-    private static string FormatReal(float val)
+    private static string FormatReal(float number)
     {
-        if (val == 0.0f)
+        string magnitude = Math.Abs((double)number).ToString("G6", CultureInfo.InvariantCulture);
+        int exponentStart = magnitude.IndexOf('E');
+        if (exponentStart >= 0)
         {
-            return "0.0";
+            magnitude = ExpandExponent(magnitude, exponentStart);
         }
 
-        string result = val.ToString("F6", CultureInfo.InvariantCulture).TrimEnd('0');
-        if (result.EndsWith('.'))
+        if (!magnitude.Contains('.'))
         {
-            result += "0";
+            magnitude += ".0";
         }
 
-        return result;
+        return number < 0 ? "-" + magnitude : magnitude;
+    }
+
+    private static string ExpandExponent(string magnitude, int exponentStart)
+    {
+        ReadOnlySpan<char> exponentText = magnitude.AsSpan(exponentStart + 1);
+        int exponent = int.Parse(exponentText, CultureInfo.InvariantCulture);
+        int decimalPosition = 1 + exponent;
+        string digits = magnitude[..exponentStart].Replace(".", "", StringComparison.Ordinal);
+
+        if (decimalPosition <= 0)
+        {
+            string leadingZeros = new('0', -decimalPosition);
+            return "0." + leadingZeros + digits;
+        }
+
+        string paddedDigits = digits.PadRight(decimalPosition + 1, '0');
+        return paddedDigits.Insert(decimalPosition, ".");
     }
 }

@@ -8,7 +8,7 @@ public sealed class ResolveTypesPass : AbstractPass
 {
     public override void Visit(LiteralExpression node)
     {
-        node.ResultType = DataType.Integer;
+        node.ResultType = node.Type;
     }
 
     public override void Visit(VariableAccessExpression node)
@@ -88,6 +88,7 @@ public sealed class ResolveTypesPass : AbstractPass
             BinaryOperation.Add or BinaryOperation.Subtract or BinaryOperation.Multiply
                 when operand is DataType.Integer or DataType.Real => operand,
             BinaryOperation.Divide or BinaryOperation.Modulo when operand == DataType.Integer => operand,
+            BinaryOperation.RealDivide when operand == DataType.Real => operand,
             BinaryOperation.And or BinaryOperation.Or when operand is DataType.Integer or DataType.Boolean => operand,
             BinaryOperation.Equal or BinaryOperation.NotEqual when operand.HasValue => DataType.Boolean,
             BinaryOperation.LessThan or BinaryOperation.LessThanOrEqual
