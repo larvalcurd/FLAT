@@ -98,7 +98,7 @@ public class InterpreterTests
     public void Run_RealInputAndOutput_UseDecimalPointAcrossCultures()
     {
         CultureInfo previous = CultureInfo.CurrentCulture;
-        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("ru-RU");
         try
         {
             AssertProgramOutput(
