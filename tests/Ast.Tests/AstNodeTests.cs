@@ -184,5 +184,28 @@ public class AstNodeTests
             Nodes.Add(node);
             node.Value?.Accept(this);
         }
+
+        public void Visit(IfElseStatement node)
+        {
+            Nodes.Add(node);
+            node.Condition.Accept(this);
+            node.ThenBranch.Accept(this);
+            node.ElseBranch?.Accept(this);
+        }
+
+        public void Visit(WhileLoopStatement node)
+        {
+            Nodes.Add(node);
+            node.Condition.Accept(this);
+            node.LoopBody.Accept(this);
+        }
+
+        public void Visit(ForLoopStatement node)
+        {
+            Nodes.Add(node);
+            node.StartValue.Accept(this);
+            node.EndValue.Accept(this);
+            node.LoopBody.Accept(this);
+        }
     }
 }

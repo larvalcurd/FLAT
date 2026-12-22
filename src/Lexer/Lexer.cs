@@ -15,6 +15,7 @@ public class Lexer(string source)
         { "function", TokenType.Function },
         { "return", TokenType.Return },
         { "integer", TokenType.Integer },
+        { "real", TokenType.Real },
         { "boolean", TokenType.Boolean },
         { "string", TokenType.String },
         { "record", TokenType.Record },
@@ -31,6 +32,8 @@ public class Lexer(string source)
         { "writeln", TokenType.Writeln },
         { "read", TokenType.Read },
         { "readln", TokenType.Readln },
+        { "readreal", TokenType.ReadReal },
+        { "readlnreal", TokenType.ReadlnReal },
         { "true", TokenType.True },
         { "false", TokenType.False },
         { "and", TokenType.And },
@@ -38,6 +41,8 @@ public class Lexer(string source)
         { "not", TokenType.Not },
         { "div", TokenType.Div },
         { "mod", TokenType.Mod },
+        { "for", TokenType.For },
+        { "to", TokenType.To },
     };
 
     private static readonly Dictionary<char, TokenType> SingleCharTokens = new()
@@ -45,6 +50,7 @@ public class Lexer(string source)
         { '+', TokenType.Plus },
         { '-', TokenType.Minus },
         { '*', TokenType.Multiply },
+        { '/', TokenType.Slash },
         { '=', TokenType.Equal },
         { '(', TokenType.OpenParen },
         { ')', TokenType.CloseParen },
@@ -116,7 +122,7 @@ public class Lexer(string source)
         if (_sourceScanner.Peek() == '0' && char.IsAsciiDigit(_sourceScanner.Peek(1)))
         {
             throw new LexerException(
-                "Lexical error: invalid integer literal. Leading zeros.", startPos);
+                "Lexical error: invalid numeric literal. Leading zeros.", startPos);
         }
 
         while (!_sourceScanner.IsEof() && char.IsAsciiDigit(_sourceScanner.Peek()))
@@ -125,9 +131,17 @@ public class Lexer(string source)
             _sourceScanner.Advance();
         }
 
-        if (_sourceScanner.IsEof())
+        TokenType type = TokenType.IntegerLiteral;
+        if (_sourceScanner.Peek() == '.' && char.IsAsciiDigit(_sourceScanner.Peek(1)))
         {
-            return new Token(TokenType.IntegerLiteral, sb.ToString(), startPos);
+            type = TokenType.RealLiteral;
+            sb.Append('.');
+            _sourceScanner.Advance();
+            while (char.IsAsciiDigit(_sourceScanner.Peek()))
+            {
+                sb.Append(_sourceScanner.Peek());
+                _sourceScanner.Advance();
+            }
         }
 
         char nextChar = _sourceScanner.Peek();
@@ -139,7 +153,7 @@ public class Lexer(string source)
                 startPos);
         }
 
-        return new Token(TokenType.IntegerLiteral, sb.ToString(), startPos);
+        return new Token(type, sb.ToString(), startPos);
     }
 
     /// <summary>

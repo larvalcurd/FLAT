@@ -1,4 +1,4 @@
-﻿using Ast;
+using Ast;
 using Ast.Declarations;
 using Ast.Expressions;
 using Ast.Statements;
@@ -11,12 +11,9 @@ namespace Semantics.Passes;
 
 public class ResolveNamesPass(SymbolsTable symbolsTable) : AbstractPass
 {
-    private readonly Dictionary<FunctionCallExpression, Declaration?> _callDeclarations = [];
-
     public override void Visit(ProgramNode node)
     {
         symbolsTable.Clear();
-        _callDeclarations.Clear();
         base.Visit(node);
     }
 
@@ -35,34 +32,55 @@ public class ResolveNamesPass(SymbolsTable symbolsTable) : AbstractPass
 
     public override void Visit(VariableAccessExpression node)
     {
-        RequireVariable(node.Name, node.Position);
+        node.Variable = RequireVariable(node.Name, node.Position);
     }
 
     public override void Visit(AssignmentStatement node)
     {
-        RequireVariable(node.Name, node.Position);
+        node.Variable = RequireVariable(node.Name, node.Position);
+        base.Visit(node);
+    }
+
+    public override void Visit(ForLoopStatement node)
+    {
+        node.Counter = RequireVariable(node.CounterName, node.CounterPosition);
         base.Visit(node);
     }
 
     public override void Visit(FunctionCallExpression node)
     {
-        _callDeclarations[node] = symbolsTable.FindDeclaration(node.Name);
         base.Visit(node);
+        ResolveCall(node, "function");
     }
 
-    public Declaration? GetCallDeclaration(FunctionCallExpression node)
+    public override void Visit(CallStatement node)
     {
-        return _callDeclarations[node];
+        foreach (Expression argument in node.Call.Arguments)
+        {
+            argument.Accept(this);
+        }
+
+        ResolveCall(node.Call, "procedure");
     }
 
-    private void RequireVariable(string name, SourcePosition position)
+    private void ResolveCall(FunctionCallExpression node, string kind)
+    {
+        node.Function = symbolsTable.FindDeclaration(node.Name) switch
+        {
+            AbstractFunctionDeclaration function => function,
+            null => throw new SemanticException($"Unknown {kind} '{node.Name}'", node.Position),
+            _ => throw new SemanticException($"Name '{node.Name}' is not a subprogram", node.Position),
+        };
+    }
+
+    private VariableDeclaration RequireVariable(string name, SourcePosition position)
     {
         Declaration? declaration = symbolsTable.FindDeclaration(name);
         switch (declaration)
         {
-            case VariableDeclaration:
-                return;
-            case null when SymbolsTable.GetBuiltinArity(name) == null:
+            case VariableDeclaration variable:
+                return variable;
+            case null:
                 throw new SemanticException($"Unknown variable '{name}'", position);
             default:
                 throw new SemanticException($"Name '{name}' is not a variable", position);

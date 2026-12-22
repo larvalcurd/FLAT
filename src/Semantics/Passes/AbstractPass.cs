@@ -1,4 +1,4 @@
-﻿using Ast;
+using Ast;
 using Ast.Declarations;
 using Ast.Expressions;
 using Ast.Statements;
@@ -89,5 +89,25 @@ public abstract class AbstractPass : IAstVisitor
     public virtual void Visit(ReturnStatement node)
     {
         node.Value?.Accept(this);
+    }
+
+    public virtual void Visit(IfElseStatement node)
+    {
+        node.Condition.Accept(this);
+        node.ThenBranch.Accept(this);
+        node.ElseBranch?.Accept(this);
+    }
+
+    public virtual void Visit(WhileLoopStatement node)
+    {
+        node.Condition.Accept(this);
+        node.LoopBody.Accept(this);
+    }
+
+    public virtual void Visit(ForLoopStatement node)
+    {
+        node.StartValue.Accept(this);
+        node.EndValue.Accept(this);
+        node.LoopBody.Accept(this);
     }
 }

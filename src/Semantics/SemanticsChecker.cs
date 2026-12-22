@@ -11,13 +11,15 @@ public class SemanticsChecker
 
     public SemanticsChecker()
     {
-        SymbolsTable symbols = new();
-        ResolveNamesPass resolveNames = new(symbols);
+        SymbolsTable symbols = new(Builtins.Functions);
         _passes =
         [
-            resolveNames,
+            new ResolveNamesPass(symbols),
+            new ForCounterCheckPass(),
             new ReturnCheckPass(),
-            new CallCheckPass(resolveNames),
+            new CallCheckPass(),
+            new ResolveTypesPass(),
+            new CheckTypesPass(),
         ];
     }
 

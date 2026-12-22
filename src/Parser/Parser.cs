@@ -5,6 +5,8 @@ using Ast.Statements;
 
 using Lexer;
 
+using MicroPascal;
+
 namespace Parsing;
 
 public class Parser
@@ -47,7 +49,7 @@ public class Parser
         Advance();
         do
         {
-            ParseIntegerDeclarations(declarations);
+            ParseVariableDeclarations(declarations);
             Expect(TokenType.Semicolon);
         }
         while (_currentToken.Type == TokenType.Identifier);
@@ -55,19 +57,34 @@ public class Parser
         return declarations;
     }
 
-    private void ParseIntegerDeclarations(List<VariableDeclaration> declarations)
+    private void ParseVariableDeclarations(List<VariableDeclaration> declarations)
     {
-        Token name = Expect(TokenType.Identifier);
-        declarations.Add(new VariableDeclaration(name.Value, name.Position));
+        List<Token> names = [Expect(TokenType.Identifier)];
         while (_currentToken.Type == TokenType.Comma)
         {
             Advance();
-            name = Expect(TokenType.Identifier);
-            declarations.Add(new VariableDeclaration(name.Value, name.Position));
+            names.Add(Expect(TokenType.Identifier));
         }
 
         Expect(TokenType.Colon);
-        Expect(TokenType.Integer);
+        DataType type = ParseType();
+        foreach (Token name in names)
+        {
+            declarations.Add(new VariableDeclaration(name.Value, name.Position, type));
+        }
+    }
+
+    private DataType ParseType()
+    {
+        DataType type = _currentToken.Type switch
+        {
+            TokenType.Integer => DataType.Integer,
+            TokenType.Real => DataType.Real,
+            _ => throw new ParserException(
+                $"Expected Integer or Real, found {_currentToken.Type}", _currentToken.Position),
+        };
+        Advance();
+        return type;
     }
 
     private FunctionDeclaration ParseFunctionDeclaration()
@@ -75,11 +92,11 @@ public class Parser
         Token keyword = Advance();
         Token name = Expect(TokenType.Identifier);
         List<VariableDeclaration> parameters = ParseParameterDeclarationList();
-        bool returnsValue = keyword.Type == TokenType.Function;
-        if (returnsValue)
+        DataType? returnType = null;
+        if (keyword.Type == TokenType.Function)
         {
             Expect(TokenType.Colon);
-            Expect(TokenType.Integer);
+            returnType = ParseType();
         }
 
         Expect(TokenType.Semicolon);
@@ -87,7 +104,14 @@ public class Parser
         BlockStatement body = ParseBlock();
         Expect(TokenType.Semicolon);
 
-        return new FunctionDeclaration(name.Value, returnsValue, parameters, localVariables, body, name.Position);
+        return new FunctionDeclaration(
+            name.Value,
+            returnType,
+            parameters,
+            localVariables,
+            body,
+            name.Position
+        );
     }
 
     private List<VariableDeclaration> ParseParameterDeclarationList()
@@ -96,11 +120,11 @@ public class Parser
         List<VariableDeclaration> parameters = [];
         if (_currentToken.Type != TokenType.CloseParen)
         {
-            ParseIntegerDeclarations(parameters);
+            ParseVariableDeclarations(parameters);
             while (_currentToken.Type == TokenType.Semicolon)
             {
                 Advance();
-                ParseIntegerDeclarations(parameters);
+                ParseVariableDeclarations(parameters);
             }
         }
 
@@ -126,6 +150,10 @@ public class Parser
     {
         return _currentToken.Type switch
         {
+            TokenType.Begin => ParseBlock(),
+            TokenType.If => ParseIf(),
+            TokenType.While => ParseWhile(),
+            TokenType.For => ParseFor(),
             TokenType.Write => ParseWrite(TokenType.Write, false),
             TokenType.Writeln => ParseWrite(TokenType.Writeln, true),
             TokenType.Return => ParseReturn(),
@@ -133,6 +161,42 @@ public class Parser
             _ => throw new ParserException(
                 $"Expected a statement, found {_currentToken.Type}", _currentToken.Position),
         };
+    }
+
+    private IfElseStatement ParseIf()
+    {
+        Token keyword = Expect(TokenType.If);
+        Expression condition = ParseExpression();
+        Expect(TokenType.Then);
+        Statement thenBranch = ParseInstruction();
+        Statement? elseBranch = null;
+        if (_currentToken.Type == TokenType.Else)
+        {
+            Advance();
+            elseBranch = ParseInstruction();
+        }
+
+        return new IfElseStatement(condition, thenBranch, elseBranch, keyword.Position);
+    }
+
+    private WhileLoopStatement ParseWhile()
+    {
+        Token keyword = Expect(TokenType.While);
+        Expression condition = ParseExpression();
+        Expect(TokenType.Do);
+        return new WhileLoopStatement(condition, ParseInstruction(), keyword.Position);
+    }
+
+    private ForLoopStatement ParseFor()
+    {
+        Token keyword = Expect(TokenType.For);
+        Token counter = Expect(TokenType.Identifier);
+        Expect(TokenType.Assign);
+        Expression start = ParseExpression();
+        Expect(TokenType.To);
+        Expression end = ParseExpression();
+        Expect(TokenType.Do);
+        return new ForLoopStatement(counter.Value, counter.Position, start, end, ParseInstruction(), keyword.Position);
     }
 
     private Statement ParseIdentifierStatement()
@@ -150,7 +214,7 @@ public class Parser
     private ReturnStatement ParseReturn()
     {
         Token keyword = Expect(TokenType.Return);
-        Expression? value = _currentToken.Type == TokenType.Semicolon ? null : ParseExpression();
+        Expression? value = _currentToken.Type is TokenType.Semicolon or TokenType.Else ? null : ParseExpression();
         return new ReturnStatement(value, keyword.Position);
     }
 
@@ -231,6 +295,7 @@ public class Parser
             {
                 TokenType.Multiply => BinaryOperation.Multiply,
                 TokenType.Div => BinaryOperation.Divide,
+                TokenType.Slash => BinaryOperation.RealDivide,
                 TokenType.Mod => BinaryOperation.Modulo,
                 TokenType.And => BinaryOperation.And,
                 _ => null,
@@ -284,10 +349,14 @@ public class Parser
                 Expression expression = ParseExpression();
                 Expect(TokenType.CloseParen);
                 return expression;
-            case TokenType.Read:
-                return ParseRead(TokenType.Read);
-            case TokenType.Readln:
-                return ParseRead(TokenType.Readln);
+            case TokenType.Read or TokenType.Readln or TokenType.ReadReal or TokenType.ReadlnReal:
+                return ParseRead();
+            case TokenType.RealLiteral:
+                Token real = Advance();
+                return !RealNumber.TryParse(real.Value, out float valueReal)
+                    ? throw new ParserException("Real is out of range", real.Position)
+                    : new LiteralExpression(valueReal, real.Position);
+
             case TokenType.Identifier:
                 return ParseIdentifierExpression();
         }
@@ -301,9 +370,9 @@ public class Parser
         return new LiteralExpression(value, number.Position);
     }
 
-    private FunctionCallExpression ParseRead(TokenType keyword)
+    private FunctionCallExpression ParseRead()
     {
-        Token token = Expect(keyword);
+        Token token = Advance();
         Expect(TokenType.OpenParen);
         Expect(TokenType.CloseParen);
 

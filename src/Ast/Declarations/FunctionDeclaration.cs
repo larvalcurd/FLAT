@@ -6,18 +6,19 @@ namespace Ast.Declarations;
 
 public sealed class FunctionDeclaration(
     string name,
-    bool returnsValue,
+    DataType? returnType,
     List<VariableDeclaration> parameters,
     List<VariableDeclaration> localVariables,
     BlockStatement body,
     SourcePosition position
-) : Declaration(position)
+) : AbstractFunctionDeclaration(
+    name,
+    new FunctionSignature([.. parameters.Select(parameter => parameter.DeclaredType)], returnType),
+    position)
 {
-    public string Name { get; } = name;
+    public DataType? ReturnType => Signature.ReturnType;
 
-    public bool ReturnsValue { get; } = returnsValue;
-
-    public List<VariableDeclaration> Parameters { get; } = parameters;
+    public IReadOnlyList<VariableDeclaration> Parameters { get; } = Array.AsReadOnly(parameters.ToArray());
 
     public List<VariableDeclaration> LocalVariables { get; } = localVariables;
 

@@ -10,7 +10,6 @@ public class LexerTests
             { "a \0 b", 1, 2 },
             { "a ÿ b", 1, 2 },
             { "a\r\n?", 2, 0 },
-            { "a/b", 1, 1 },
             { "a } b", 1, 2 },
         };
     }
@@ -35,6 +34,8 @@ public class LexerTests
             { "ABC", "abc" },
             { "begin1", "begin1" },
             { "writelnx", "writelnx" },
+            { "for123", "for123" },
+            { "tot", "tot" },
         };
     }
 
@@ -74,6 +75,7 @@ public class LexerTests
             { "procedure", TokenType.Procedure },
             { "function", TokenType.Function },
             { "integer", TokenType.Integer },
+            { "real", TokenType.Real },
             { "boolean", TokenType.Boolean },
             { "string", TokenType.String },
             { "record", TokenType.Record },
@@ -90,6 +92,8 @@ public class LexerTests
             { "writeln", TokenType.Writeln },
             { "read", TokenType.Read },
             { "readln", TokenType.Readln },
+            { "readreal", TokenType.ReadReal },
+            { "readlnreal", TokenType.ReadlnReal },
             { "true", TokenType.True },
             { "false", TokenType.False },
             { "and", TokenType.And },
@@ -97,6 +101,8 @@ public class LexerTests
             { "not", TokenType.Not },
             { "div", TokenType.Div },
             { "mod", TokenType.Mod },
+            { "for", TokenType.For },
+            { "to", TokenType.To },
         };
     }
 
@@ -163,26 +169,31 @@ public class LexerTests
         return new TheoryData<string, TokenType[]>
         {
             { "-1", [TokenType.Minus, TokenType.IntegerLiteral, TokenType.Eof] },
-            { "1.2", [TokenType.IntegerLiteral, TokenType.Dot, TokenType.IntegerLiteral, TokenType.Eof] },
+            { "-1.2", [TokenType.Minus, TokenType.RealLiteral, TokenType.Eof] },
+            { "1.", [TokenType.IntegerLiteral, TokenType.Dot, TokenType.Eof] },
+            { "1..5", [TokenType.IntegerLiteral, TokenType.DoubleDot, TokenType.IntegerLiteral, TokenType.Eof] },
+            { "1.2/3.0", [TokenType.RealLiteral, TokenType.Slash, TokenType.RealLiteral, TokenType.Eof] },
         };
     }
 
     [Theory]
     [MemberData(nameof(SignAndDotCases))]
-    public void NextToken_SignAndDot_AreSeparateTokens(string sourceText, TokenType[] expectedTokenTypes)
+    public void NextToken_NumberWithOperators_UsesLongestTokens(string sourceText, TokenType[] expectedTokenTypes)
     {
         AssertTokenTypes(sourceText, expectedTokenTypes);
     }
 
-    public static TheoryData<string> InvalidIntegerCases() =>
+    public static TheoryData<string> InvalidNumberCases() =>
     [
         "01",
+        "007.5",
+        "1.5e2",
         "1_"
     ];
 
     [Theory]
-    [MemberData(nameof(InvalidIntegerCases))]
-    public void NextToken_InvalidInteger_Throws(string sourceText)
+    [MemberData(nameof(InvalidNumberCases))]
+    public void NextToken_InvalidNumber_Throws(string sourceText)
     {
         LexerException ex = Assert.Throws<LexerException>(() => ScanTokens(sourceText));
 

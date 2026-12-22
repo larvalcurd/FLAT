@@ -1,4 +1,8 @@
-﻿using VM.Values;
+﻿using System.Text;
+
+using MicroPascal;
+
+using VM.Values;
 
 namespace VM;
 
@@ -9,6 +13,19 @@ public class InputReader(TextReader input)
     public Value ReadlnInt()
     {
         Value value = ReadIntCore(out bool isLineEnd);
+        if (!isLineEnd)
+        {
+            SkipToEndOfLine();
+        }
+
+        return value;
+    }
+
+    public Value ReadReal() => ReadRealCore(out _);
+
+    public Value ReadlnReal()
+    {
+        Value value = ReadRealCore(out bool isLineEnd);
         if (!isLineEnd)
         {
             SkipToEndOfLine();
@@ -59,6 +76,68 @@ public class InputReader(TextReader input)
 
         isLineEnd = ch is -1 or '\n' or '\r';
         return isNegative ? new Value(-(int)acc) : new Value((int)acc);
+    }
+
+    private Value ReadRealCore(out bool isLineEnd)
+    {
+        int ch = GetFirstNotWhiteSpaceSymbol();
+
+        bool isNegative = false;
+        if (ch == '-')
+        {
+            isNegative = true;
+            ch = input.Read();
+        }
+
+        if (ch == -1)
+        {
+            throw new VmException("Unexpected end of stream after sign");
+        }
+
+        if (!char.IsAsciiDigit((char)ch))
+        {
+            throw new VmException($"Invalid real input: expected digit, got '{(char)ch}'");
+        }
+
+        StringBuilder text = new();
+
+        while (ch != -1 && char.IsAsciiDigit((char)ch))
+        {
+            text.Append((char)ch);
+            ch = input.Read();
+        }
+
+        if (ch != '.')
+        {
+            throw new VmException($"Invalid real input: expected '.', got '{(char)ch}'");
+        }
+
+        text.Append('.');
+        ch = input.Read();
+        if (ch == -1 || !char.IsAsciiDigit((char)ch))
+        {
+            throw new VmException($"Invalid real input: unexpected character after '.'");
+        }
+
+        while (ch != -1 && char.IsAsciiDigit((char)ch))
+        {
+            text.Append((char)ch);
+            ch = input.Read();
+        }
+
+        if (ch != -1 && !char.IsWhiteSpace((char)ch))
+        {
+            throw new VmException($"Invalid real input: unexpected character '{(char)ch}'");
+        }
+
+        isLineEnd = ch is -1 or '\n' or '\r';
+
+        if (!RealNumber.TryParse(text.ToString(), out float result))
+        {
+            throw new VmException("Real input is out of range");
+        }
+
+        return new Value(isNegative ? -result : result);
     }
 
     private int GetFirstNotWhiteSpaceSymbol()

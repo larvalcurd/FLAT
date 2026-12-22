@@ -1,10 +1,12 @@
-﻿using Ast;
-using Ast.Declarations;
+﻿using Ast.Declarations;
 
 namespace Semantics.Symbols;
 
-public class SymbolsTable
+public class SymbolsTable(IReadOnlyList<BuiltinFunctionDeclaration> builtins)
 {
+    private readonly Dictionary<string, BuiltinFunctionDeclaration> _builtinSymbols =
+        builtins.ToDictionary(function => function.Name);
+
     private readonly Dictionary<string, Declaration> _globalSymbols = [];
     private readonly Dictionary<string, Declaration> _localSymbols = [];
     private FunctionDeclaration? _currFunc;
@@ -30,7 +32,7 @@ public class SymbolsTable
     public void Declare(string name, Declaration declaration)
     {
         Dictionary<string, Declaration> scope = _currFunc is null ? _globalSymbols : _localSymbols;
-        if (GetBuiltinArity(name) is not null || !scope.TryAdd(name, declaration))
+        if (_builtinSymbols.ContainsKey(name) || !scope.TryAdd(name, declaration))
         {
             throw new SemanticException($"Name '{name}' is already declared", declaration.Position);
         }
@@ -38,17 +40,8 @@ public class SymbolsTable
 
     public Declaration? FindDeclaration(string name)
     {
-        return _localSymbols.TryGetValue(name, out Declaration? local) ? local : _globalSymbols.GetValueOrDefault(name);
-    }
-
-    public static (int Count, bool AtLeast)? GetBuiltinArity(string name)
-    {
-        return name switch
-        {
-            BuiltinFunctionNames.Read or BuiltinFunctionNames.Readln => (0, false),
-            BuiltinFunctionNames.Abs => (1, false),
-            BuiltinFunctionNames.Min or BuiltinFunctionNames.Max => (2, true),
-            _ => null,
-        };
+        return _localSymbols.GetValueOrDefault(name)
+            ?? _globalSymbols.GetValueOrDefault(name)
+            ?? _builtinSymbols.GetValueOrDefault(name);
     }
 }

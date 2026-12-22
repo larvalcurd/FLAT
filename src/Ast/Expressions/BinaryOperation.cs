@@ -6,6 +6,7 @@ public enum BinaryOperation
     Subtract,
     Multiply,
     Divide,
+    RealDivide,
     Modulo,
     And,
     Or,

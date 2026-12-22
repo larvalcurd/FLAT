@@ -2,9 +2,15 @@ using Lexer;
 
 namespace Ast.Declarations;
 
-public sealed class VariableDeclaration(string name, SourcePosition position) : Declaration(position)
+public sealed class VariableDeclaration(
+    string name,
+    SourcePosition position,
+    DataType declaredType = DataType.Integer
+) : Declaration(position)
 {
     public string Name { get; } = name;
+
+    public DataType DeclaredType { get; } = declaredType;
 
     public override void Accept(IAstVisitor visitor)
     {

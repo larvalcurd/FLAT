@@ -2,11 +2,9 @@
 using Ast.Expressions;
 using Ast.Statements;
 
-using Semantics.Symbols;
-
 namespace Semantics.Passes;
 
-public class CallCheckPass(ResolveNamesPass resolveNames) : AbstractPass
+public class CallCheckPass : AbstractPass
 {
     public override void Visit(FunctionCallExpression node)
     {
@@ -23,56 +21,27 @@ public class CallCheckPass(ResolveNamesPass resolveNames) : AbstractPass
         }
     }
 
-    private void CheckCall(FunctionCallExpression node, bool usedAsExpression)
+    private static void CheckCall(FunctionCallExpression node, bool usedAsExpression)
     {
-        Declaration? declaration = resolveNames.GetCallDeclaration(node);
-        if (declaration is FunctionDeclaration function)
+        FunctionSignature signature = node.Function!.Signature;
+        if (usedAsExpression != signature.ReturnsValue)
         {
-            CheckCallKind(node, usedAsExpression, function.ReturnsValue);
-            CheckArgumentCount(node, function.Parameters.Count, atLeast: false, returnsValue: function.ReturnsValue);
-            return;
+            string message = usedAsExpression
+                ? $"Procedure '{node.Name}' cannot be used in an expression"
+                : $"Function '{node.Name}' cannot be called as a statement";
+            throw new SemanticException(message, node.Position);
         }
 
-        if (declaration != null)
-        {
-            throw new SemanticException($"Name '{node.Name}' is not a subprogram", node.Position);
-        }
-
-        (int Count, bool AtLeast)? arity = SymbolsTable.GetBuiltinArity(node.Name);
-        if (arity != null)
-        {
-            CheckCallKind(node, usedAsExpression, returnsValue: true);
-            CheckArgumentCount(node, arity.Value.Count, arity.Value.AtLeast, returnsValue: true);
-            return;
-        }
-
-        string kind = usedAsExpression ? "function" : "procedure";
-        throw new SemanticException($"Unknown {kind} '{node.Name}'", node.Position);
-    }
-
-    private static void CheckCallKind(FunctionCallExpression node, bool usedAsExpression, bool returnsValue)
-    {
-        switch (usedAsExpression)
-        {
-            case true when !returnsValue:
-                throw new SemanticException($"Procedure '{node.Name}' cannot be used in an expression", node.Position);
-            case false when returnsValue:
-                throw new SemanticException($"Function '{node.Name}' cannot be called as a statement", node.Position);
-        }
-    }
-
-    private static void CheckArgumentCount(FunctionCallExpression node, int count, bool atLeast, bool returnsValue)
-    {
         int actual = node.Arguments.Count;
-        if (atLeast ? actual >= count : actual == count)
+        int required = signature.RequiredArguments;
+        if (signature.RepeatArguments ? actual < required : actual != required)
         {
-            return;
+            string kind = signature.ReturnsValue ? "Function" : "Procedure";
+            string qualifier = signature.RepeatArguments ? "at least " : "";
+            throw new SemanticException(
+                $"{kind} '{node.Name}' expects {qualifier}{required} argument(s), got {actual}",
+                node.Position
+            );
         }
-
-        string kind = returnsValue ? "Function" : "Procedure";
-        string qualifier = atLeast ? "at least " : "";
-        throw new SemanticException(
-            $"{kind} '{node.Name}' expects {qualifier}{count} argument(s), got {actual}",
-            node.Position);
     }
 }

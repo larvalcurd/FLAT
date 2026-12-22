@@ -1,4 +1,6 @@
-﻿namespace Interpreter.IntegrationTests;
+﻿using System.Globalization;
+
+namespace Interpreter.IntegrationTests;
 
 public class InterpreterTests
 {
@@ -50,23 +52,140 @@ public class InterpreterTests
 
     public static TheoryData<string, string> ComparisonCases() => new()
     {
-        { "1 + 2 = 3", "1" },
-        { "2 <> 2", "0" },
-        { "3 > 2", "1" },
-        { "2 >= 3", "0" },
-        { "2 < 3", "1" },
-        { "2 <= 2", "1" },
+        { "1 + 2 = 3", "true" },
+        { "2 <> 2", "false" },
+        { "3 > 2", "true" },
+        { "2 >= 3", "false" },
+        { "2 < 3", "true" },
+        { "2 <= 2", "true" },
+        { "(1 = 1) = (2 < 3)", "true" },
+        { "(1 = 2) <> (2 < 3)", "true" },
     };
 
     [Theory]
     [MemberData(nameof(ComparisonCases))]
-    public void Run_Comparison_PrintsIntegerBoolean(string expression, string expected)
+    public void Run_Comparison_PrintsBoolean(string expression, string expected)
     {
         AssertExpressionOutput(expression, expected);
     }
 
+    public static TheoryData<string, string> RealExpressionCases() => new()
+    {
+        { "1.5 + 2.0 * 3.0 / 4.0", "3.0" },
+        { "-7.0 / 2.0", "-3.5" },
+        { "(16777216.0 + 1.0) - 16777216.0", "0.0" },
+        { "0.1 + 0.2", "0.3" },
+        { "1.0 = 1.0000001", "false" },
+        { "-0.0 = 0.0", "true" },
+        { "min(abs(-2.5), 3.0, max(1.0, 4.0))", "2.5" },
+        { "inttoreal(6) / 4.0", "1.5" },
+        { "trunc(-2.9)", "-2" },
+        { "round(2.5)", "3" },
+        { "round(-2.5)", "-3" },
+        { "3000000000.0", "3000000000.0" },
+        { "340282346638528859811704183484516925440.0", "340282000000000000000000000000000000000.0" },
+        { "340282346638528859811704183484516925441.0 = 340282346638528859811704183484516925440.0", "true" },
+    };
+
+    [Theory]
+    [MemberData(nameof(RealExpressionCases))]
+    public void Run_RealExpression_PrintsResult(string expression, string expected)
+    {
+        AssertExpressionOutput(expression, expected);
+    }
+
+    [Fact]
+    public void Run_RealInputAndOutput_UseDecimalPointAcrossCultures()
+    {
+        CultureInfo previous = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("ru-RU");
+        try
+        {
+            AssertProgramOutput(
+                "program Test; begin writeln(readlnreal() + 0.5); writeln(readreal()); end.",
+                "1.25 ignored\r\n2.75",
+                "1.75\n2.75\n"
+            );
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
+    }
+
     public static TheoryData<string, string, string> ValidProgramCases() => new()
     {
+        {
+            """
+            program Test;
+            var x, y: real;
+
+            function Calc(a, b: real; i: integer): real;
+            var local: real;
+            begin
+                return local + a * b / inttoreal(i);
+            end;
+
+            function DefaultReal(): real;
+            begin
+            end;
+
+            begin
+                writeln(x);
+                writeln(y);
+                x := Calc(2.0, 3.0, 4);
+                writeln(x);
+                writeln(DefaultReal());
+            end.
+            """,
+            "",
+            "0.0\n0.0\n1.5\n0.0\n"
+        },
+        {
+            "program Test; var i, j: integer; begin if 1 = 1 then write(1) else write(2); if 1 = 2 then write(3); end.",
+            "",
+            "1"
+        },
+        { "program Test; var i, j: integer; begin if 1 = 1 then if 1 = 2 then write(1) else write(2); end.", "", "2" },
+        { "program Test; var i, j: integer; begin if 1 = 2 then write(1) else write(3); end.", "", "3" },
+        { "program Test; var i, j: integer; begin for i := 2 to 4 do write(i); write(5); end.", "", "2345" },
+        { "program Test; var i, j: integer; begin for i := 5 to 2 do write(0); write(i); end.", "", "5" },
+        {
+            "program Test; var i, j: integer; begin for i := 1 to 2 do for j := 1 to 2 do write(i * 10 + j); end.", "",
+            "11122122"
+        },
+        {
+            "program GCD; var a, b, c: integer; begin a := read(); b := read(); while b <> 0 do begin c := a mod b; a := b; b := c; end; writeln(a); end.",
+            "48 18", "6\n"
+        },
+        {
+            "program GCD; var a, b, c: integer; begin a := read(); b := read(); while b <> 0 do begin c := a mod b; a := b; b := c; end; writeln(a); end.",
+            "7 0", "7\n"
+        },
+        {
+            "program Pow; var a, b, c, i: integer; begin a := read(); b := read(); c := 1; for i := 1 to b do c := c * a; writeln(c); end.",
+            "2 5", "32\n"
+        },
+        {
+            "program Pow; var a, b, c, i: integer; begin a := read(); b := read(); c := 1; for i := 1 to b do c := c * a; writeln(c); end.",
+            "3 0", "1\n"
+        },
+        {
+            "program IsPrime; var n, i, prime: integer; begin n := read(); prime := 1; if n < 2 then prime := 0; i := 2; while i <= n div i do begin if n mod i = 0 then prime := 0; i := i + 1; end; writeln(prime); end.",
+            "1", "0\n"
+        },
+        {
+            "program IsPrime; var n, i, prime: integer; begin n := read(); prime := 1; if n < 2 then prime := 0; i := 2; while i <= n div i do begin if n mod i = 0 then prime := 0; i := i + 1; end; writeln(prime); end.",
+            "2", "1\n"
+        },
+        {
+            "program IsPrime; var n, i, prime: integer; begin n := read(); prime := 1; if n < 2 then prime := 0; i := 2; while i <= n div i do begin if n mod i = 0 then prime := 0; i := i + 1; end; writeln(prime); end.",
+            "9", "0\n"
+        },
+        {
+            "program IsPrime; var n, i, prime: integer; begin n := read(); prime := 1; if n < 2 then prime := 0; i := 2; while i <= n div i do begin if n mod i = 0 then prime := 0; i := i + 1; end; writeln(prime); end.",
+            "17", "1\n"
+        },
         { "program Test; begin end.", "", "" },
         {
             "PROGRAM Test; BEGIN WRITE(MAX(read(), ABS(-3))); WRITELN(min(readln(), 8)); WRITELN(read()); END.",
@@ -136,30 +255,110 @@ public class InterpreterTests
             "", "6\n5\n6\n5\n5\n"
         },
         { "program VariadicFunctions; begin writeln(min(10, 5, -3)); writeln(max(1, 2, 9)); end.", "", "-3\n9\n" },
+        { "program Test; begin if 1 = 2 then write(read()) else write(3); end.", "", "3" },
+        { "program Test; var i: integer; begin for i := read() to read() do write(i); end.", "2 4", "234" },
+        {
+            "program Test; var i: integer; begin for i := 2147483647 to 2147483647 do write(1); write(i); end.", "",
+            "12147483647"
+        },
+        {
+            "program Test; var i: integer; begin for i := 1 to 2 do write(i);  write(i); for i := 3 to 4 do write(i); write(i); end.",
+            "", "122344"
+        },
+        {
+            """
+            program Test; 
+            function F(): integer; 
+            var i: integer; 
+            begin 
+              for i := 1 to 3 
+              do 
+                if i = 2
+                then 
+                  return i;
+              return 1; 
+            end; 
+            begin 
+              write(F()); 
+            end.
+            """,
+            "", "2"
+        },
+        {
+            """
+            program Test;
+            var i, n: integer;
+            begin 
+              n := 1;
+              while n <= 2 
+              do 
+                begin 
+                  for i := 1 to n 
+                  do 
+                    write(i);
+                  n := n + 1; 
+                end; 
+            end.
+            """,
+            "", "112"
+        },
     };
 
     [Theory]
     [MemberData(nameof(ValidProgramCases))]
     public void Run_Program_UsesProvidedInputAndOutput(string source, string inputText, string expected)
     {
-        using StringReader input = new(inputText);
-        using StringWriter output = new();
-        using StringWriter errors = new();
-
-        int exitCode = Interpreter.Run(source, input, output, errors);
-
-        Assert.Equal(0, exitCode);
-        Assert.Equal(expected, output.ToString());
-        Assert.Empty(errors.ToString());
+        AssertProgramOutput(source, inputText, expected);
     }
 
     public static TheoryData<string, string, string> InvalidProgramCases() => new()
     {
+        { "program Test; begin write(7); writeln(1 + 2.0); end.", "Binary operation Add is not allowed", "" },
+        { "program Test; begin write(7); writeln(1 / 2); end.", "Binary operation RealDivide is not allowed", "" },
+        { "program Test; begin write(7); writeln(1.0 div 2.0); end.", "Binary operation Divide is not allowed", "" },
+        { "program Test; begin write(7); writeln(1.0 mod 2.0); end.", "Binary operation Modulo is not allowed", "" },
+        { "program Test; begin write(7); writeln(1.0 < 2); end.", "Binary operation LessThan is not allowed", "" },
+        {
+            "program Test; var x: real; begin write(7); x := 1; end.",
+            "Assignment value must have type Real, got Integer", ""
+        },
+        {
+            "program Test; procedure P(x: real); begin end; begin write(7); P(1); end.",
+            "Argument 1 of 'p' must have type Real, got Integer", ""
+        },
+        {
+            "program Test; function F(): real; begin return 1; end; begin write(7); writeln(F()); end.",
+            "Return value must have type Real, got Integer", ""
+        },
+        { "program Test; begin write(7); writeln(trunc(1)); end.", "Argument 1 of 'trunc' must have type Real", "" },
+        { "program Test; begin write(7); writeln(round(1)); end.", "Argument 1 of 'round' must have type Real", "" },
+        {
+            "program Test; begin write(7); writeln(inttoreal(1.0)); end.",
+            "Argument 1 of 'inttoreal' must have type Integer", ""
+        },
+        {
+            "program Test; begin write(7); writeln(min(1.0, 2)); end.",
+            "Argument 2 of 'min' must have type Real, got Integer", ""
+        },
+        {
+            "program Test; var i: real; begin write(7); for i := 1 to 3 do write(i); end.",
+            "For counter must have type Integer, got Real", ""
+        },
+        {
+            "program Test; begin write(7); writeln(400000000000000000000000000000000000000.0); end.",
+            "Real is out of range", ""
+        },
+        {
+            "program Test; begin write(7); writeln(300000000000000000000000000000000000000.0 * 2.0); end.",
+            "Real result is out of range", "7"
+        },
+        { "program Test; begin write(7); writeln(1.0 / -0.0); end.", "Division by zero", "7" },
+        { "program Test; begin write(7); writeln(trunc(3000000000.0)); end.", "Trunc result out of integer range", "7" },
         { "program Test; begin write(7); end. extra", "Expected Eof", "" },
         { "program Test; begin write(7);", "Expected End", "" },
         { "program Test; begin var end.", "Expected a statement, found Var", "" },
-        { "program Test; begin / end.", "Lexical error", "" },
-        { "program Test;\nvar x: type;\nbegin end.", "Expected Integer, found Identifier at line 2, column 7", "" },
+        { "program Test; begin / end.", "Expected a statement, found Slash", "" },
+        { "program Test;\nvar x: type;\nbegin end.", "Expected Integer or Real, found Identifier at line 2, column 7", "" },
         {
             "program Test;\nvar x: integer;\nX: integer;\nbegin end.",
             "Name 'x' is already declared at line 3, column 0", ""
@@ -240,6 +439,129 @@ public class InterpreterTests
             """,
             "Name 'value' is not a subprogram", ""
         },
+        { "program Test; begin write(1); for missing := 1 to 2 do write(0); end.", "Unknown variable 'missing'", "" },
+        {
+            "program Test; procedure P(); begin end; begin write(1); for P := 1 to 2 do write(0); end.",
+            "Name 'p' is not a variable", ""
+        },
+        {
+            "program Test; var i: integer; begin write(1); for i := 1 to 2 do i := 3; end.",
+            "Cannot assign to active for loop counter 'i'", ""
+        },
+        {
+            """
+            program ModifyOuterCounter;
+            var i, j: integer;
+            begin
+                write(1);
+                for i := 1 to 2 
+                do
+                    for j := 1 to 2 
+                    do 
+                        i := 3;
+            end.
+            """,
+            "Cannot assign to active for loop counter 'i'", ""
+        },
+        {
+            """
+            program ReuseActiveCounter;
+            var i: integer;
+            begin
+                write(1);
+                for i := 1 to 2 
+                do
+                    for I := 1 to 2 
+                    do 
+                        write(0);
+            end.
+            """,
+            "For loop counter 'i' already active", ""
+        },
+        {
+            """
+            program ModifyCounterInBranch;
+            var i: integer;
+            begin
+                write(1);
+                for i := 1 to 2 
+                do
+                    if 1 = 2 
+                    then 
+                        i := 3;
+            end.
+            """,
+            "Cannot assign to active for loop counter 'i'", ""
+        },
+        {
+            "program Test; var i: integer; begin write(1); for i := missing to 2 do write(0); end.",
+            "Unknown variable 'missing'", ""
+        },
+        {
+            "program Test; var i: integer; begin write(1); for i := 1 to missing do write(0); end.",
+            "Unknown variable 'missing'", ""
+        },
+        { "program Test; begin write(7); while 0 do write(1); end.", "While condition must have type Boolean", "" },
+        {
+            "program Test; var i: integer; begin write(7); for i := 1 = 1 to 3 do write(i); end.",
+            "For start value must have type Integer", ""
+        },
+        {
+            "program Test; var i: integer; begin write(7); for i := 1 to 3 = 3 do write(i); end.",
+            "For end value must have type Integer", ""
+        },
+        {
+            "program Test; var x: integer; begin write(7); if 1 = 2 then x := 1 = 1; end.",
+            "Assignment value must have type Integer", ""
+        },
+        {
+            "program Test; function F(): integer; begin return 1 = 1; end; begin write(7); write(F()); end.",
+            "Return value must have type Integer", ""
+        },
+        {
+            "program Test; procedure P(x: integer); begin end; begin write(7); P(1 = 1); end.",
+            "Argument 1 of 'p' must have type Integer", ""
+        },
+        {
+            "program Test; function F(x: integer): integer; begin return x; end; begin write(7); write(F(1 = 1)); end.",
+            "Argument 1 of 'f' must have type Integer", ""
+        },
+        {
+            "program Test; begin write(7); write(abs(1 = 1)); end.",
+            "Argument 1 of 'abs' must have type Integer or Real, got Boolean", ""
+        },
+        {
+            "program Test; begin write(7); write(-abs(1 = 1)); end.",
+            "Argument 1 of 'abs' must have type Integer or Real, got Boolean", ""
+        },
+        { "program Test; procedure P(max: integer); begin end; begin end.", "Name 'max' is already declared", "" },
+        {
+            "program Test; begin write(7); write(min(1 = 1, 2 = 2)); end.",
+            "Argument 1 of 'min' must have type Integer or Real, got Boolean", ""
+        },
+        {
+            "program Test; begin write(7); write(max(1, 2 = 2)); end.", "Argument 2 of 'max' must have type Integer", ""
+        },
+        { "program Test; begin write(7); write(-(1 = 1)); end.", "Unary operation Negate is not allowed", "" },
+        { "program Test; begin write(7); write((1 = 1) + (2 = 2)); end.", "Binary operation Add is not allowed", "" },
+        {
+            "program Test; begin write(7); write((1 = 1) * (2 = 2)); end.", "Binary operation Multiply is not allowed",
+            ""
+        },
+        {
+            "program Test; begin write(7); write((1 = 1) div (2 = 2)); end.", "Binary operation Divide is not allowed",
+            ""
+        },
+        {
+            "program Test; begin write(7); write((1 = 1) mod (2 = 2)); end.", "Binary operation Modulo is not allowed",
+            ""
+        },
+        {
+            "program Test; begin write(7); write((1 = 1) < (2 = 2)); end.", "Binary operation LessThan is not allowed",
+            ""
+        },
+        { "program Test; begin write(7); write(1 = (2 = 2)); end.", "Binary operation Equal is not allowed", "" },
+        { "program Test; begin write(7); write(1 and (2 = 2)); end.", "Binary operation And is not allowed", "" },
     };
 
     [Theory]
@@ -254,6 +576,19 @@ public class InterpreterTests
         Assert.Equal(1, exitCode);
         Assert.Equal(expectedOutput, output.ToString());
         Assert.Contains(expectedError, errors.ToString());
+    }
+
+    private static void AssertProgramOutput(string source, string inputText, string expected)
+    {
+        using StringReader input = new(inputText);
+        using StringWriter output = new();
+        using StringWriter errors = new();
+
+        int exitCode = Interpreter.Run(source, input, output, errors);
+
+        Assert.Equal(0, exitCode);
+        Assert.Equal(expected, output.ToString());
+        Assert.Empty(errors.ToString());
     }
 
     private static void AssertExpressionOutput(string expression, string expected)
