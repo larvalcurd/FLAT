@@ -28,7 +28,22 @@ public class InterpreterTests
 
     public static TheoryData<string, string> ExpressionPrintResultCases() => new()
     {
-        { "20 div 3", "6" }, { "20 mod 3", "2" }, { "6 and 3", "2" }, { "4 or 1", "5" },
+        { "2147483647", "2147483647" },
+        { "-2147483647 - 1", "-2147483648" },
+        { "2147483647 + 1", "-2147483648" },
+        { "(-2147483647 - 1) - 1", "2147483647" },
+        { "2147483647 * 2", "-2" },
+        { "-(-2147483647 - 1)", "-2147483648" },
+        { "(-2147483647 - 1) div 1", "-2147483648" },
+        { "(-2147483647 - 1) mod 1", "0" },
+        { "abs(-2147483647)", "2147483647" },
+        { "-7 div 2", "-3" },
+        { "-7 mod 2", "-1" },
+        { "7 mod -2", "1" },
+        { "20 div 3", "6" },
+        { "20 mod 3", "2" },
+        { "6 and 3", "2" },
+        { "4 or 1", "5" },
     };
 
     [Theory]
@@ -36,6 +51,27 @@ public class InterpreterTests
     public void Run_IntegerOperator_PrintsResult(string expression, string expected)
     {
         AssertExpressionOutput(expression, expected);
+    }
+
+    public static TheoryData<string> IntegerOverflowCases() => new()
+    {
+        "(-2147483647 - 1) div -1", "(-2147483647 - 1) mod -1", "abs(-2147483647 - 1)",
+    };
+
+    [Theory]
+    [MemberData(nameof(IntegerOverflowCases))]
+    public void Run_IntegerOverflow_ReportsErrorAndStops(string expression)
+    {
+        string source = $"program Test; begin write(7); write({expression}); write(8); end.";
+
+        using StringWriter output = new();
+        using StringWriter errors = new();
+
+        int exitCode = Interpreter.Run(source, TextReader.Null, output, errors);
+
+        Assert.Equal(1, exitCode);
+        Assert.Equal("7", output.ToString());
+        Assert.False(string.IsNullOrWhiteSpace(errors.ToString()));
     }
 
     public static TheoryData<string, string> UnaryMinusCases() => new()
@@ -142,8 +178,7 @@ public class InterpreterTests
                 writeln(DefaultReal());
             end.
             """,
-            "",
-            "0.0\n0.0\n1.5\n0.0\n"
+            "", "0.0\n0.0\n1.5\n0.0\n"
         },
         {
             "program Test; var i, j: integer; begin if 1 = 1 then write(1) else write(2); if 1 = 2 then write(3); end.",
@@ -427,17 +462,25 @@ public class InterpreterTests
             "Real result is out of range", "7"
         },
         { "program Test; begin write(7); writeln(1.0 / -0.0); end.", "Division by zero", "7" },
-        { "program Test; begin write(7); writeln(trunc(3000000000.0)); end.", "Trunc result out of integer range", "7" },
+        {
+            "program Test; begin write(7); writeln(trunc(3000000000.0)); end.", "Trunc result out of integer range", "7"
+        },
         { "program Test; begin write(7); end. extra", "Expected Eof", "" },
         { "program Test; begin write(7);", "Expected End", "" },
         { "program Test; begin var end.", "Expected a statement, found Var", "" },
         { "program Test; begin / end.", "Expected a statement, found Slash", "" },
-        { "program Test;\nvar x: type;\nbegin end.", "Expected Integer or Real, found Identifier at line 2, column 7", "" },
+        {
+            "program Test;\nvar x: type;\nbegin end.", "Expected Integer or Real, found Identifier at line 2, column 7",
+            ""
+        },
         {
             "program Test;\nvar x: integer;\nX: integer;\nbegin end.",
             "Name 'x' is already declared at line 3, column 0", ""
         },
         { "program Test;\nbegin write(1); writeln(test); end.", "Unknown variable 'test' at line 2, column 24", "" },
+        { "program Test; begin write(7); write(2147483648); end.", "Integer is out of range", "" },
+        { "program Test; begin write(7); write(-2147483648); end.", "Integer is out of range", "" },
+        { "program Test; begin write(7); write(1 mod 0); end.", "Mod by zero", "7" },
         { "program Test; begin writeln(1); writeln(1 div 0); end.", "Division by zero", "1\n" },
         { "program Test;\nbegin return; end.", "Return is only allowed in subprogram at line 2, column 6", "" },
         { "program Test; procedure P(); begin return 5; end; begin end.", "Procedure return cannot have a value", "" },
