@@ -306,6 +306,76 @@ public class InterpreterTests
             """,
             "", "112"
         },
+        {
+            """
+            program WhileInsideFor;
+            var i, j: integer;
+            begin
+                for i := 1 to 3
+                do
+                    begin
+                        j := 0;
+                        while j < i
+                        do
+                            begin
+                                j := j + 1;
+                                write(i * 10 + j);
+                            end;
+                    end;
+                writeln(i);
+                writeln(j);
+            end.
+            """,
+            "", "1121223132333\n3\n"
+        },
+        {
+            """
+            program NestedReturn;
+            var i: integer;
+            function Find(target: integer): integer;
+            var i, j: integer;
+            begin
+                i := 0;
+                while i < 3
+                do
+                    begin
+                        i := i + 1;
+                        for j := 1 to 3
+                        do
+                            if i * 10 + j = target
+                            then
+                                return i * 10 + j;
+                    end;
+                return -1;
+            end;
+            begin
+                for i := 1 to 3
+                do
+                    writeln(Find(i * 10 + 2));
+                writeln(Find(44));
+                writeln(i);
+            end.
+            """,
+            "", "12\n22\n32\n-1\n3\n"
+        },
+        {
+            """
+            program NestedBounds;
+            var i, j: integer;
+            begin
+                for i := 1 to 3
+                do
+                    begin
+                        for j := i to 2
+                        do
+                            write(i * 10 + j);
+                        writeln(j);
+                    end;
+                writeln(i);
+            end.
+            """,
+            "", "11122\n222\n3\n3\n"
+        },
     };
 
     [Theory]
