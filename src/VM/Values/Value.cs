@@ -146,7 +146,7 @@ public class Value(object? value) : IEquatable<Value>
 
     private static string FormatReal(float number)
     {
-        string magnitude = Math.Abs((double)number).ToString("G6", CultureInfo.InvariantCulture);
+        string magnitude = Math.Abs((double)number).ToString("0.#####E+0", CultureInfo.InvariantCulture);
         int exponentStart = magnitude.IndexOf('E');
         if (exponentStart >= 0)
         {
