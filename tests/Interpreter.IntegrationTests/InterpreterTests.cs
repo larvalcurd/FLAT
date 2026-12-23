@@ -306,6 +306,103 @@ public class InterpreterTests
         },
         { "program VariadicFunctions; begin writeln(min(10, 5, -3)); writeln(max(1, 2, 9)); end.", "", "-3\n9\n" },
         { "program Test; begin if 1 = 2 then write(read()) else write(3); end.", "", "3" },
+        {
+            """
+            program EvaluateBoundsOnce;
+            var i: integer;
+            function First(): integer;
+            begin
+                write(7);
+                return 2;
+            end;
+            function Last(): integer;
+            begin
+                write(8);
+                return i + 1;
+            end;
+            begin
+                for i := First() to Last()
+                do
+                    write(i);
+            end.
+            """,
+            "", "7823"
+        },
+        {
+            """
+            program EmptyLoopBounds;
+            var i: integer;
+            begin
+                for i := read() to read()
+                do
+                    write(9);
+                write(i);
+                write(read());
+            end.
+            """,
+            "5 2 7", "57"
+        },
+        {
+            """
+            program LocalCounter;
+            var i: integer;
+            procedure UseLocal();
+            var i: integer;
+            begin
+                i := 8;
+                write(i);
+            end;
+            begin
+                for i := 1 to 2
+                do
+                    begin
+                        UseLocal();
+                        write(i);
+                    end;
+            end.
+            """,
+            "", "8182"
+        },
+        {
+            """
+            program CounterByValue;
+            var i: integer;
+            procedure Change(i: integer);
+            begin
+                i := i + 5;
+                write(i);
+            end;
+            begin
+                for i := 1 to 2
+                do
+                    begin
+                        Change(i);
+                        write(i);
+                    end;
+            end.
+            """,
+            "", "6172"
+        },
+        {
+            """
+            program GlobalCounter;
+            var i: integer;
+            procedure SetLast();
+            begin
+                i := 3;
+            end;
+            begin
+                for i := 1 to 3
+                do
+                    begin
+                        write(i);
+                        SetLast();
+                    end;
+                write(i);
+            end.
+            """,
+            "", "13"
+        },
         { "program Test; var i: integer; begin for i := read() to read() do write(i); end.", "2 4", "234" },
         {
             "program Test; var i: integer; begin for i := 2147483647 to 2147483647 do write(1); write(i); end.", "",
@@ -588,6 +685,34 @@ public class InterpreterTests
         },
         {
             "program Test; var i: integer; begin write(1); for i := 1 to 2 do i := 3; end.",
+            "Cannot assign to active for loop counter 'i'", ""
+        },
+        {
+            """
+            program ReadIntoCounter;
+            var i: integer;
+            begin
+                write(7);
+                for i := 1 to 2
+                do
+                    I := read();
+            end.
+            """,
+            "Cannot assign to active for loop counter 'i'", ""
+        },
+        {
+            """
+            program ModifyCounterInWhile;
+            var i: integer;
+            begin
+                write(7);
+                for i := 1 to 2
+                do
+                    while 1 = 2
+                    do
+                        i := 2;
+            end.
+            """,
             "Cannot assign to active for loop counter 'i'", ""
         },
         {
