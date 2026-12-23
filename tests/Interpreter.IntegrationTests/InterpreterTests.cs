@@ -112,13 +112,24 @@ public class InterpreterTests
         { "(16777216.0 + 1.0) - 16777216.0", "0.0" },
         { "0.1 + 0.2", "0.3" },
         { "1.0 = 1.0000001", "false" },
+        { "-(1.5 + 2.5)", "-4.0" },
+        { "-(-1.5)", "1.5" },
+        { "-0.0", "0.0" },
         { "-0.0 = 0.0", "true" },
         { "min(abs(-2.5), 3.0, max(1.0, 4.0))", "2.5" },
         { "inttoreal(6) / 4.0", "1.5" },
         { "trunc(-2.9)", "-2" },
         { "round(2.5)", "3" },
         { "round(-2.5)", "-3" },
-        { "0.1111125", "0.111113" },
+        { "trunc(-2147483648.0)", "-2147483648" },
+        { "trunc(2147483520.0)", "2147483520" },
+        { "round(-2147483648.0)", "-2147483648" },
+        { "round(2147483520.0)", "2147483520" },
+        { "0.1111125", "0.111112" },
+        { "0.11111251", "0.111113" },
+        { "-0.1111125", "-0.111112" },
+        { "-0.11111251", "-0.111113" },
+        { "0.000001234567", "0.00000123457" },
         { "1234564.875", "1234560.0" },
         { "1234565.0", "1234570.0" },
         { "-1234565.0", "-1234570.0" },
@@ -460,6 +471,20 @@ public class InterpreterTests
         {
             "program Test; begin write(7); writeln(300000000000000000000000000000000000000.0 * 2.0); end.",
             "Real result is out of range", "7"
+        },
+        {
+            "program Test; begin write(7); writeln(trunc(2147483647.9)); end.", "Trunc result out of integer range", "7"
+        },
+        {
+            "program Test; begin write(7); writeln(trunc(-2147483904.0)); end.", "Trunc result out of integer range",
+            "7"
+        },
+        {
+            "program Test; begin write(7); writeln(round(2147483648.0)); end.", "Round result out of integer range", "7"
+        },
+        {
+            "program Test; begin write(7); writeln(round(-2147483904.0)); end.", "Round result out of integer range",
+            "7"
         },
         { "program Test; begin write(7); writeln(1.0 / -0.0); end.", "Division by zero", "7" },
         {
