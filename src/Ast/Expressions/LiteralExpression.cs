@@ -14,6 +14,11 @@ public sealed class LiteralExpression : Expression
     {
     }
 
+    public LiteralExpression(bool value, SourcePosition position)
+        : this(value, DataType.Boolean, position)
+    {
+    }
+
     private LiteralExpression(object value, DataType type, SourcePosition position)
         : base(position)
     {
