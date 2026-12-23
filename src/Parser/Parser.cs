@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 using Ast;
 using Ast.Declarations;
 using Ast.Expressions;
@@ -148,6 +150,7 @@ public class Parser
 
     private Statement ParseInstruction()
     {
+        RuntimeHelpers.EnsureSufficientExecutionStack();
         return _currentToken.Type switch
         {
             TokenType.Begin => ParseBlock(),
@@ -319,6 +322,7 @@ public class Parser
 
     private Expression ParseFactor()
     {
+        RuntimeHelpers.EnsureSufficientExecutionStack();
         UnaryOperation? operation = _currentToken.Type switch
         {
             TokenType.Minus => UnaryOperation.Negate,

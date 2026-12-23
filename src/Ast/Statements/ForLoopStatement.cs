@@ -25,5 +25,9 @@ public sealed class ForLoopStatement(
 
     public VariableDeclaration? Counter { get; set; }
 
-    public override void Accept(IAstVisitor visitor) => visitor.Visit(this);
+    public override void Accept(IAstVisitor visitor)
+    {
+        System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
+        visitor.Visit(this);
+    }
 }

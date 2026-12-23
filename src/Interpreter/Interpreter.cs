@@ -31,6 +31,11 @@ public static class Interpreter
             vm.Run();
             return 0;
         }
+        catch (InsufficientExecutionStackException)
+        {
+            errors.WriteLine("Program nesting is too deep");
+            return 1;
+        }
         catch (Exception error) when (IsProgramError(error))
         {
             errors.WriteLine(error.Message);

@@ -21,6 +21,7 @@ public sealed class UnaryOperationExpression : Expression
 
     public override void Accept(IAstVisitor visitor)
     {
+        System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
         visitor.Visit(this);
     }
 }

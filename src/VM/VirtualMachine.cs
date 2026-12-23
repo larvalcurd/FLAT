@@ -7,6 +7,8 @@ namespace VM;
 /// </summary>
 public class VirtualMachine(List<Instruction> program, TextReader? input = null, TextWriter? output = null)
 {
+    private const int MaxCallDepth = 10_000;
+
     /// <summary>
     /// Программа, т.е. список инструкций, которая будет выполнять ВМ
     /// </summary>
@@ -425,6 +427,11 @@ public class VirtualMachine(List<Instruction> program, TextReader? input = null,
 
             case OpCodes.Call:
                 {
+                    if (_returnStack.Count >= MaxCallDepth)
+                    {
+                        throw new VmException("Maximum call depth exceeded");
+                    }
+
                     _returnStack.Push(new ReturnContext(
                         _ip,
                         _variables
