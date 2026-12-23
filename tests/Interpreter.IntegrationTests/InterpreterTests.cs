@@ -592,7 +592,7 @@ public class InterpreterTests
         { "program Test; begin var end.", "Expected a statement, found Var", "" },
         { "program Test; begin / end.", "Expected a statement, found Slash", "" },
         {
-            "program Test;\nvar x: type;\nbegin end.", "Expected Integer or Real, found Identifier at line 2, column 7",
+            "program Test;\nvar x: type;\nbegin end.", "Expected Integer, Real or Boolean, found Identifier at line 2, column 7",
             ""
         },
         {

@@ -361,7 +361,7 @@ public class VmCodegen : IAstVisitor
     private void GenerateOrShortCircuit(BinaryOperationExpression node)
     {
         node.Left.Accept(this);
-        int jumpIfFalseIndex = _instructions.Count;
+        int jumpIfTrueIndex = _instructions.Count;
         _instructions.Add(new Instruction(OpCodes.JumpIfTrue));
         node.Right.Accept(this);
         int jumpToEndIndex = _instructions.Count;
@@ -369,7 +369,7 @@ public class VmCodegen : IAstVisitor
         int circResultIndex = _instructions.Count;
         _instructions.Add(new Instruction(OpCodes.Push, true));
         int resultIndex = _instructions.Count;
-        _instructions[jumpIfFalseIndex] = new Instruction(OpCodes.JumpIfFalse, circResultIndex);
+        _instructions[jumpIfTrueIndex] = new Instruction(OpCodes.JumpIfTrue, circResultIndex);
         _instructions[jumpToEndIndex] = new Instruction(OpCodes.Jump, resultIndex);
     }
 }
