@@ -82,6 +82,7 @@ public class Parser
         {
             TokenType.Integer => DataType.Integer,
             TokenType.Real => DataType.Real,
+            TokenType.Boolean => DataType.Boolean,
             _ => throw new ParserException(
                 $"Expected Integer or Real, found {_currentToken.Type}", _currentToken.Position),
         };
@@ -360,7 +361,12 @@ public class Parser
                 return !RealNumber.TryParse(real.Value, out float valueReal)
                     ? throw new ParserException("Real is out of range", real.Position)
                     : new LiteralExpression(valueReal, real.Position);
-
+            case TokenType.True:
+                Advance();
+                return new LiteralExpression(true, _currentToken.Position);
+            case TokenType.False:
+                Advance();
+                return new LiteralExpression(false, _currentToken.Position);
             case TokenType.Identifier:
                 return ParseIdentifierExpression();
         }

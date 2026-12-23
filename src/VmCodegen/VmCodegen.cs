@@ -92,6 +92,24 @@ public class VmCodegen : IAstVisitor
 
     public void Visit(BinaryOperationExpression node)
     {
+        if (node.ResultType == DataType.Boolean)
+        {
+            switch (node.Operation)
+            {
+                case BinaryOperation.And:
+                    {
+                        GenerateAndShortCircuit(node);
+                        return;
+                    }
+
+                case BinaryOperation.Or:
+                    {
+                        GenerateOrShortCircuit(node);
+                        return;
+                    }
+            }
+        }
+
         node.Left.Accept(this);
         node.Right.Accept(this);
 
@@ -250,10 +268,26 @@ public class VmCodegen : IAstVisitor
 
     private void PushDefaultValue(DataType type)
     {
-        _instructions.Add(type == DataType.Real
-            ? new Instruction(OpCodes.Push, 0.0F)
-            : new Instruction(OpCodes.Push, 0)
-        );
+        switch(type)
+        {
+            case DataType.Integer:
+                {
+                    _instructions.Add(new Instruction(OpCodes.Push, 0));
+                    break;
+                }
+
+            case DataType.Real:
+                {
+                    _instructions.Add(new Instruction(OpCodes.Push, 0.0F));
+                    break;
+                }
+
+            case DataType.Boolean:
+                {
+                    _instructions.Add(new Instruction(OpCodes.Push, false));
+                    break;
+                }
+        }
     }
 
     private void DefineLoopBounds(Statement statement)
@@ -307,5 +341,35 @@ public class VmCodegen : IAstVisitor
             BinaryOperation.GreaterThanOrEqual => OpCodes.Ge,
             _ => throw new CodegenException($"Unknown operator '{node.Operation}'", node.Position),
         };
+    }
+
+    private void GenerateAndShortCircuit(BinaryOperationExpression node)
+    {
+        node.Left.Accept(this);
+        int jumpIfFalseIndex = _instructions.Count;
+        _instructions.Add(new Instruction(OpCodes.JumpIfFalse));
+        node.Right.Accept(this);
+        int jumpToEndIndex = _instructions.Count;
+        _instructions.Add(new Instruction(OpCodes.Jump));
+        int circResultIndex = _instructions.Count;
+        _instructions.Add(new Instruction(OpCodes.Push, false));
+        int resultIndex = _instructions.Count;
+        _instructions[jumpIfFalseIndex] = new Instruction(OpCodes.JumpIfFalse, circResultIndex);
+        _instructions[jumpToEndIndex] = new Instruction(OpCodes.Jump, resultIndex);
+    }
+
+    private void GenerateOrShortCircuit(BinaryOperationExpression node)
+    {
+        node.Left.Accept(this);
+        int jumpIfFalseIndex = _instructions.Count;
+        _instructions.Add(new Instruction(OpCodes.JumpIfTrue));
+        node.Right.Accept(this);
+        int jumpToEndIndex = _instructions.Count;
+        _instructions.Add(new Instruction(OpCodes.Jump));
+        int circResultIndex = _instructions.Count;
+        _instructions.Add(new Instruction(OpCodes.Push, true));
+        int resultIndex = _instructions.Count;
+        _instructions[jumpIfFalseIndex] = new Instruction(OpCodes.JumpIfFalse, circResultIndex);
+        _instructions[jumpToEndIndex] = new Instruction(OpCodes.Jump, resultIndex);
     }
 }
