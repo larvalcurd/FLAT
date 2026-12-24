@@ -37,4 +37,8 @@ public interface IAstVisitor
     void Visit(WhileLoopStatement node);
 
     void Visit(ForLoopStatement node);
+
+    void Visit(BreakStatement node);
+
+    void Visit(ContinueStatement node);
 }

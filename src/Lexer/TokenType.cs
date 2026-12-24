@@ -65,4 +65,6 @@ public enum TokenType
     DoubleDot,
     For,
     To,
+    Break,
+    Continue,
 }

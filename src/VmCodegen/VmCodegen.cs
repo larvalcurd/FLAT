@@ -15,6 +15,7 @@ public class VmCodegen : IAstVisitor
     private readonly Dictionary<string, int> _functionEntries = [];
     private readonly List<(int Index, string Name)> _pendingCalls = [];
     private readonly Dictionary<ForLoopStatement, string> _loopBounds = [];
+    private readonly Stack<List<(int Index, bool IsContinue)>> _loopJumps = new();
     private List<Instruction> _instructions = [];
 
     public List<Instruction> GenerateCode(ProgramNode program)
@@ -230,9 +231,10 @@ public class VmCodegen : IAstVisitor
         node.Condition.Accept(this);
         int falseJumpIndex = _instructions.Count;
         _instructions.Add(new Instruction(OpCodes.JumpIfFalse));
-        node.LoopBody.Accept(this);
+        List<(int Index, bool IsContinue)> jumps = GenerateLoopBody(node.LoopBody);
         _instructions.Add(new Instruction(OpCodes.Jump, conditionIndex));
         _instructions[falseJumpIndex] = new Instruction(OpCodes.JumpIfFalse, _instructions.Count);
+        PatchLoopJumps(jumps, conditionIndex);
     }
 
     public void Visit(ForLoopStatement node)
@@ -248,7 +250,8 @@ public class VmCodegen : IAstVisitor
         int emptyJumpIndex = _instructions.Count;
         _instructions.Add(new Instruction(OpCodes.JumpIfFalse));
         int bodyIndex = _instructions.Count;
-        node.LoopBody.Accept(this);
+        List<(int Index, bool IsContinue)> jumps = GenerateLoopBody(node.LoopBody);
+        int checkBoundIndex = _instructions.Count;
         _instructions.Add(new Instruction(OpCodes.LoadVar, node.CounterName));
         _instructions.Add(new Instruction(OpCodes.LoadVar, bound));
         _instructions.Add(new Instruction(OpCodes.Eq));
@@ -264,6 +267,53 @@ public class VmCodegen : IAstVisitor
         _instructions.Add(new Instruction(OpCodes.Jump, bodyIndex));
         _instructions[emptyJumpIndex] = new Instruction(OpCodes.JumpIfFalse, _instructions.Count);
         _instructions[endJumpIndex] = new Instruction(OpCodes.Jump, _instructions.Count);
+        PatchLoopJumps(jumps, checkBoundIndex);
+    }
+
+    public void Visit(BreakStatement node)
+    {
+        EmitLoopJump(node, isContinue: false);
+    }
+
+    public void Visit(ContinueStatement node)
+    {
+        EmitLoopJump(node, isContinue: true);
+    }
+
+    private List<(int Index, bool IsContinue)> GenerateLoopBody(Statement body)
+    {
+        List<(int Index, bool IsContinue)> jumps = [];
+        _loopJumps.Push(jumps);
+        try
+        {
+            body.Accept(this);
+        }
+        finally
+        {
+            _loopJumps.Pop();
+        }
+
+        return jumps;
+    }
+
+    private void EmitLoopJump(Statement node, bool isContinue)
+    {
+        if (!_loopJumps.TryPeek(out List<(int Index, bool IsContinue)>? jumps))
+        {
+            throw new CodegenException("Loop jump must be inside a loop", node.Position);
+        }
+
+        jumps.Add((_instructions.Count, isContinue));
+        _instructions.Add(new Instruction(OpCodes.Jump));
+    }
+
+    private void PatchLoopJumps(List<(int Index, bool IsContinue)> jumps, int continueTarget)
+    {
+        int exitTarget = _instructions.Count;
+        foreach ((int index, bool isContinue) in jumps)
+        {
+            _instructions[index] = new Instruction(OpCodes.Jump, isContinue ? continueTarget : exitTarget);
+        }
     }
 
     private void PushDefaultValue(DataType type)

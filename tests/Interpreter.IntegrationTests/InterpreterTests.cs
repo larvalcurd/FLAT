@@ -168,6 +168,76 @@ public class InterpreterTests
     {
         {
             """
+            program WhileLoopControl;
+            var i: integer;
+            begin
+                i := 0;
+                while i < 5 
+                do 
+                  begin
+                    i := i + 1;
+                    if i = 2 
+                    then 
+                      continue;
+                    if i = 4 
+                    then 
+                      break;
+                    write(i);
+                end;
+                writeln(i);
+            end.
+            """,
+            "",
+            "134\n"
+        },
+        {
+            """
+            program NestedLoopControl;
+            var i, j: integer;
+            begin
+                for i := 1 to 2 
+                do 
+                  begin
+                    for j := 1 to 5 
+                    do 
+                      begin
+                        if j = 2 
+                        then 
+                          continue;
+                        if j = 4 
+                        then 
+                          break;
+                        writeln(i * 10 + j);
+                    end;
+                    writeln(j);
+                end;
+                writeln(i);
+            end.
+            """,
+            "",
+            "11\n13\n4\n21\n23\n4\n2\n"
+        },
+        {
+            """
+            program ContinueAtMaxCounter;
+            var i: integer;
+            begin
+                for i := 2147483646 to 2147483647
+                do
+                  begin
+                    if i = 2147483647
+                    then
+                      continue;
+                    write(1);
+                end;
+                writeln(i);
+            end.
+            """,
+            "",
+            "12147483647\n"
+        },
+        {
+            """
             program Test;
             var x, y: real;
 
@@ -530,6 +600,15 @@ public class InterpreterTests
 
     public static TheoryData<string, string, string> InvalidProgramCases() => new()
     {
+        { "program Test; begin write(7); break; end.", "'break' is only allowed inside a loop", "" },
+        {
+            "program Test; begin write(7); while 1 = 2 do write(0); continue; end.",
+            "'continue' is only allowed inside a loop", ""
+        },
+        {
+            "program Test; procedure P(); begin break; end; begin write(7); while 1 = 1 do P(); end.",
+            "'break' is only allowed inside a loop", ""
+        },
         { "program Test; begin write(7); writeln(1 + 2.0); end.", "Binary operation Add is not allowed", "" },
         { "program Test; begin write(7); writeln(1 / 2); end.", "Binary operation RealDivide is not allowed", "" },
         { "program Test; begin write(7); writeln(1.0 div 2.0); end.", "Binary operation Divide is not allowed", "" },

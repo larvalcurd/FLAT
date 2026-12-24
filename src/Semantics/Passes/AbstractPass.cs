@@ -110,4 +110,12 @@ public abstract class AbstractPass : IAstVisitor
         node.EndValue.Accept(this);
         node.LoopBody.Accept(this);
     }
+
+    public virtual void Visit(BreakStatement node)
+    {
+    }
+
+    public virtual void Visit(ContinueStatement node)
+    {
+    }
 }

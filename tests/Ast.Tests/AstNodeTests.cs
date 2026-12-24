@@ -207,5 +207,15 @@ public class AstNodeTests
             node.EndValue.Accept(this);
             node.LoopBody.Accept(this);
         }
+
+        public void Visit(BreakStatement node)
+        {
+            Nodes.Add(node);
+        }
+
+        public void Visit(ContinueStatement node)
+        {
+            Nodes.Add(node);
+        }
     }
 }
