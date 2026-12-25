@@ -28,7 +28,22 @@ public class InterpreterTests
 
     public static TheoryData<string, string> ExpressionPrintResultCases() => new()
     {
-        { "20 div 3", "6" }, { "20 mod 3", "2" }, { "6 and 3", "2" }, { "4 or 1", "5" },
+        { "2147483647", "2147483647" },
+        { "-2147483647 - 1", "-2147483648" },
+        { "2147483647 + 1", "-2147483648" },
+        { "(-2147483647 - 1) - 1", "2147483647" },
+        { "2147483647 * 2", "-2" },
+        { "-(-2147483647 - 1)", "-2147483648" },
+        { "(-2147483647 - 1) div 1", "-2147483648" },
+        { "(-2147483647 - 1) mod 1", "0" },
+        { "abs(-2147483647)", "2147483647" },
+        { "-7 div 2", "-3" },
+        { "-7 mod 2", "-1" },
+        { "7 mod -2", "1" },
+        { "20 div 3", "6" },
+        { "20 mod 3", "2" },
+        { "6 and 3", "2" },
+        { "4 or 1", "5" },
     };
 
     [Theory]
@@ -36,6 +51,27 @@ public class InterpreterTests
     public void Run_IntegerOperator_PrintsResult(string expression, string expected)
     {
         AssertExpressionOutput(expression, expected);
+    }
+
+    public static TheoryData<string> IntegerOverflowCases() => new()
+    {
+        "(-2147483647 - 1) div -1", "(-2147483647 - 1) mod -1", "abs(-2147483647 - 1)",
+    };
+
+    [Theory]
+    [MemberData(nameof(IntegerOverflowCases))]
+    public void Run_IntegerOverflow_ReportsErrorAndStops(string expression)
+    {
+        string source = $"program Test; begin write(7); write({expression}); write(8); end.";
+
+        using StringWriter output = new();
+        using StringWriter errors = new();
+
+        int exitCode = Interpreter.Run(source, TextReader.Null, output, errors);
+
+        Assert.Equal(1, exitCode);
+        Assert.Equal("7", output.ToString());
+        Assert.False(string.IsNullOrWhiteSpace(errors.ToString()));
     }
 
     public static TheoryData<string, string> UnaryMinusCases() => new()
@@ -76,12 +112,27 @@ public class InterpreterTests
         { "(16777216.0 + 1.0) - 16777216.0", "0.0" },
         { "0.1 + 0.2", "0.3" },
         { "1.0 = 1.0000001", "false" },
+        { "-(1.5 + 2.5)", "-4.0" },
+        { "-(-1.5)", "1.5" },
+        { "-0.0", "0.0" },
         { "-0.0 = 0.0", "true" },
         { "min(abs(-2.5), 3.0, max(1.0, 4.0))", "2.5" },
         { "inttoreal(6) / 4.0", "1.5" },
         { "trunc(-2.9)", "-2" },
         { "round(2.5)", "3" },
         { "round(-2.5)", "-3" },
+        { "trunc(-2147483648.0)", "-2147483648" },
+        { "trunc(2147483520.0)", "2147483520" },
+        { "round(-2147483648.0)", "-2147483648" },
+        { "round(2147483520.0)", "2147483520" },
+        { "0.1111125", "0.111112" },
+        { "0.11111251", "0.111113" },
+        { "-0.1111125", "-0.111112" },
+        { "-0.11111251", "-0.111113" },
+        { "0.000001234567", "0.00000123457" },
+        { "1234564.875", "1234560.0" },
+        { "1234565.0", "1234570.0" },
+        { "-1234565.0", "-1234570.0" },
         { "3000000000.0", "3000000000.0" },
         { "340282346638528859811704183484516925440.0", "340282000000000000000000000000000000000.0" },
         { "340282346638528859811704183484516925441.0 = 340282346638528859811704183484516925440.0", "true" },
@@ -138,8 +189,7 @@ public class InterpreterTests
                 writeln(DefaultReal());
             end.
             """,
-            "",
-            "0.0\n0.0\n1.5\n0.0\n"
+            "", "0.0\n0.0\n1.5\n0.0\n"
         },
         {
             "program Test; var i, j: integer; begin if 1 = 1 then write(1) else write(2); if 1 = 2 then write(3); end.",
@@ -256,6 +306,103 @@ public class InterpreterTests
         },
         { "program VariadicFunctions; begin writeln(min(10, 5, -3)); writeln(max(1, 2, 9)); end.", "", "-3\n9\n" },
         { "program Test; begin if 1 = 2 then write(read()) else write(3); end.", "", "3" },
+        {
+            """
+            program EvaluateBoundsOnce;
+            var i: integer;
+            function First(): integer;
+            begin
+                write(7);
+                return 2;
+            end;
+            function Last(): integer;
+            begin
+                write(8);
+                return i + 1;
+            end;
+            begin
+                for i := First() to Last()
+                do
+                    write(i);
+            end.
+            """,
+            "", "7823"
+        },
+        {
+            """
+            program EmptyLoopBounds;
+            var i: integer;
+            begin
+                for i := read() to read()
+                do
+                    write(9);
+                write(i);
+                write(read());
+            end.
+            """,
+            "5 2 7", "57"
+        },
+        {
+            """
+            program LocalCounter;
+            var i: integer;
+            procedure UseLocal();
+            var i: integer;
+            begin
+                i := 8;
+                write(i);
+            end;
+            begin
+                for i := 1 to 2
+                do
+                    begin
+                        UseLocal();
+                        write(i);
+                    end;
+            end.
+            """,
+            "", "8182"
+        },
+        {
+            """
+            program CounterByValue;
+            var i: integer;
+            procedure Change(i: integer);
+            begin
+                i := i + 5;
+                write(i);
+            end;
+            begin
+                for i := 1 to 2
+                do
+                    begin
+                        Change(i);
+                        write(i);
+                    end;
+            end.
+            """,
+            "", "6172"
+        },
+        {
+            """
+            program GlobalCounter;
+            var i: integer;
+            procedure SetLast();
+            begin
+                i := 3;
+            end;
+            begin
+                for i := 1 to 3
+                do
+                    begin
+                        write(i);
+                        SetLast();
+                    end;
+                write(i);
+            end.
+            """,
+            "", "13"
+        },
         { "program Test; var i: integer; begin for i := read() to read() do write(i); end.", "2 4", "234" },
         {
             "program Test; var i: integer; begin for i := 2147483647 to 2147483647 do write(1); write(i); end.", "",
@@ -301,6 +448,152 @@ public class InterpreterTests
             end.
             """,
             "", "112"
+        },
+        {
+            """
+            program WhileInsideFor;
+            var i, j: integer;
+            begin
+                for i := 1 to 3
+                do
+                    begin
+                        j := 0;
+                        while j < i
+                        do
+                            begin
+                                j := j + 1;
+                                write(i * 10 + j);
+                            end;
+                    end;
+                writeln(i);
+                writeln(j);
+            end.
+            """,
+            "", "1121223132333\n3\n"
+        },
+        {
+            """
+            program NestedReturn;
+            var i: integer;
+            function Find(target: integer): integer;
+            var i, j: integer;
+            begin
+                i := 0;
+                while i < 3
+                do
+                    begin
+                        i := i + 1;
+                        for j := 1 to 3
+                        do
+                            if i * 10 + j = target
+                            then
+                                return i * 10 + j;
+                    end;
+                return -1;
+            end;
+            begin
+                for i := 1 to 3
+                do
+                    writeln(Find(i * 10 + 2));
+                writeln(Find(44));
+                writeln(i);
+            end.
+            """,
+            "", "12\n22\n32\n-1\n3\n"
+        },
+        {
+            """
+            program NestedBounds;
+            var i, j: integer;
+            begin
+                for i := 1 to 3
+                do
+                    begin
+                        for j := i to 2
+                        do
+                            write(i * 10 + j);
+                        writeln(j);
+                    end;
+                writeln(i);
+            end.
+            """,
+            "", "11122\n222\n3\n3\n"
+        },
+        { "program Test; begin writeln(true); writeln(false); end.", "", "true\nfalse\n" },
+        { "program Test; begin writeln(true and true); writeln(true and false); writeln(false or true); writeln(false or false); writeln(not false); end.", "", "true\nfalse\ntrue\nfalse\ntrue\n" },
+        { "program Test; begin writeln(true = true); writeln(true = false); writeln(true <> true); writeln(true <> false); end.", "", "true\nfalse\nfalse\ntrue\n" },
+        { "program Test; var b: boolean; begin writeln(b); b := true; writeln(b); end.", "", "false\ntrue\n" },
+        {
+            """
+            program BoolFunc;
+            function TrueReturn(): boolean;
+              begin
+                return true;
+              end;
+            begin
+                writeln(TrueReturn());
+            end.
+            """, "", "true\n"
+        },
+        {
+            """
+            program BoolFunc;
+            function DefaultBoolValueReturn(): boolean;
+              begin
+              end;
+            begin
+                writeln(DefaultBoolValueReturn());
+            end.
+            """, "", "false\n"
+        },
+        {
+            """
+            program TestAndCircuit;
+            var b: boolean;
+            function SideEffect(): boolean;
+            begin
+              write(1);
+              return true;
+            end;
+            begin
+              b := false and (SideEffect());
+              writeln(b);
+            end.
+            """, "", "false\n"
+        },
+        {
+            """
+            program TestOrCircuit;
+            var b: boolean;
+            function SideEffect(): boolean;
+            begin
+              write(1);
+              return false;
+            end;
+            begin
+              b := true or (SideEffect());
+              writeln(b);
+            end.
+            """, "", "true\n"
+        },
+        { "program Test; begin if true then writeln(1); end.", "", "1\n" },
+        { "program Test; begin if false then writeln(1) else writeln(2); end.", "", "2\n" },
+        {
+          """
+          program Test;
+          var i: integer; b: boolean;
+          begin
+            i := 0;
+            b := true;
+            while b
+            do
+            begin
+              writeln(i);
+              i := i + 1;
+              if i = 3 then b := false;
+            end;
+          end.
+          """, "", "0\n1\n2\n"
         },
     };
 
@@ -352,18 +645,40 @@ public class InterpreterTests
             "program Test; begin write(7); writeln(300000000000000000000000000000000000000.0 * 2.0); end.",
             "Real result is out of range", "7"
         },
+        {
+            "program Test; begin write(7); writeln(trunc(2147483647.9)); end.", "Trunc result out of integer range", "7"
+        },
+        {
+            "program Test; begin write(7); writeln(trunc(-2147483904.0)); end.", "Trunc result out of integer range",
+            "7"
+        },
+        {
+            "program Test; begin write(7); writeln(round(2147483648.0)); end.", "Round result out of integer range", "7"
+        },
+        {
+            "program Test; begin write(7); writeln(round(-2147483904.0)); end.", "Round result out of integer range",
+            "7"
+        },
         { "program Test; begin write(7); writeln(1.0 / -0.0); end.", "Division by zero", "7" },
-        { "program Test; begin write(7); writeln(trunc(3000000000.0)); end.", "Trunc result out of integer range", "7" },
+        {
+            "program Test; begin write(7); writeln(trunc(3000000000.0)); end.", "Trunc result out of integer range", "7"
+        },
         { "program Test; begin write(7); end. extra", "Expected Eof", "" },
         { "program Test; begin write(7);", "Expected End", "" },
         { "program Test; begin var end.", "Expected a statement, found Var", "" },
         { "program Test; begin / end.", "Expected a statement, found Slash", "" },
-        { "program Test;\nvar x: type;\nbegin end.", "Expected Integer or Real, found Identifier at line 2, column 7", "" },
+        {
+            "program Test;\nvar x: type;\nbegin end.", "Expected Integer, Real or Boolean, found Identifier at line 2, column 7",
+            ""
+        },
         {
             "program Test;\nvar x: integer;\nX: integer;\nbegin end.",
             "Name 'x' is already declared at line 3, column 0", ""
         },
         { "program Test;\nbegin write(1); writeln(test); end.", "Unknown variable 'test' at line 2, column 24", "" },
+        { "program Test; begin write(7); write(2147483648); end.", "Integer is out of range", "" },
+        { "program Test; begin write(7); write(-2147483648); end.", "Integer is out of range", "" },
+        { "program Test; begin write(7); write(1 mod 0); end.", "Mod by zero", "7" },
         { "program Test; begin writeln(1); writeln(1 div 0); end.", "Division by zero", "1\n" },
         { "program Test;\nbegin return; end.", "Return is only allowed in subprogram at line 2, column 6", "" },
         { "program Test; procedure P(); begin return 5; end; begin end.", "Procedure return cannot have a value", "" },
@@ -446,6 +761,34 @@ public class InterpreterTests
         },
         {
             "program Test; var i: integer; begin write(1); for i := 1 to 2 do i := 3; end.",
+            "Cannot assign to active for loop counter 'i'", ""
+        },
+        {
+            """
+            program ReadIntoCounter;
+            var i: integer;
+            begin
+                write(7);
+                for i := 1 to 2
+                do
+                    I := read();
+            end.
+            """,
+            "Cannot assign to active for loop counter 'i'", ""
+        },
+        {
+            """
+            program ModifyCounterInWhile;
+            var i: integer;
+            begin
+                write(7);
+                for i := 1 to 2
+                do
+                    while 1 = 2
+                    do
+                        i := 2;
+            end.
+            """,
             "Cannot assign to active for loop counter 'i'", ""
         },
         {
@@ -562,6 +905,31 @@ public class InterpreterTests
         },
         { "program Test; begin write(7); write(1 = (2 = 2)); end.", "Binary operation Equal is not allowed", "" },
         { "program Test; begin write(7); write(1 and (2 = 2)); end.", "Binary operation And is not allowed", "" },
+        { "program Test; begin write(7); writeln(true + 1); end.", "Binary operation Add is not allowed", "" },
+        { "program Test; begin write(7); writeln(true * false); end.", "Binary operation Multiply is not allowed", "" },
+        { "program Test; begin write(7); writeln(true / false); end.", "Binary operation RealDivide is not allowed", "" },
+        { "program Test; begin write(7); writeln(true div false); end.", "Binary operation Divide is not allowed", "" },
+        { "program Test; begin write(7); writeln(true mod false); end.", "Binary operation Modulo is not allowed", "" },
+        { "program Test; begin write(7); writeln(true <= false); end.", "Binary operation LessThanOrEqual is not allowed", "" },
+        { "program Test; begin write(7); writeln(true > false); end.", "Binary operation GreaterThan is not allowed", "" },
+        { "program Test; begin write(7); writeln(true >= false); end.", "Binary operation GreaterThanOrEqual is not allowed", "" },
+        { "program Test; begin write(7); writeln(true and 1); end.", "Binary operation And is not allowed", "" },
+        { "program Test; begin write(7); writeln(true and 1.0); end.", "Binary operation And is not allowed", "" },
+        { "program Test; begin write(7); writeln(false or 1.0); end.", "Binary operation Or is not allowed", "" },
+        { "program Test; begin write(7); writeln(not 1.0); end.", "Unary operation Not is not allowed", "" },
+        { "program Test; begin write(7); if 1 then writeln(1); end.", "If condition must have type Boolean", "" },
+        { "program Test; begin write(7); if 1.0 then writeln(1); end.", "If condition must have type Boolean", "" },
+        { "program Test; var b: boolean; begin write(7); b := 1; end.", "Assignment value must have type Boolean", "" },
+        { "program Test; var b: boolean; begin write(7); b := 1.0; end.", "Assignment value must have type Boolean", "" },
+        { "program Test; procedure P(x: integer); begin end; begin write(7); P(true); end.", "Argument 1 of 'p' must have type Integer", "" },
+        { "program Test; function F(x: real): real; begin return x; end; begin write(7); writeln(F(false)); end.", "Argument 1 of 'f' must have type Real", "" },
+        { "program Test; function F(): boolean; begin return 1; end; begin write(7); writeln(F()); end.", "Return value must have type Boolean", "" },
+        { "program Test; var i: integer; begin write(7); for i := true to false do write(i); end.", "For start value must have type Integer", "" },
+        { "program Test; var i: integer; begin write(7); for i := 1 to true do write(i); end.", "For end value must have type Integer", "" },
+        { "program Test; var b: boolean; begin write(7); for b := 1 to 2 do write(1); end.", "For counter must have type Integer, got Boolean", "" },
+        { "program Test; begin write(7); writeln(trunc(true)); end.", "Argument 1 of 'trunc' must have type Real", "" },
+        { "program Test; begin write(7); writeln(round(false)); end.", "Argument 1 of 'round' must have type Real", "" },
+        { "program Test; begin write(7); writeln(inttoreal(true)); end.", "Argument 1 of 'inttoreal' must have type Integer", "" },
     };
 
     [Theory]
