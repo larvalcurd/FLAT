@@ -548,7 +548,7 @@ public class InterpreterTests
         },
         {
             """
-            program TestAndCircuit;
+            program TestBoolAndCircuit;
             var b: boolean;
             function SideEffect(): boolean;
             begin
@@ -563,7 +563,7 @@ public class InterpreterTests
         },
         {
             """
-            program TestOrCircuit;
+            program TestBoolOrCircuit;
             var b: boolean;
             function SideEffect(): boolean;
             begin
@@ -575,6 +575,36 @@ public class InterpreterTests
               writeln(b);
             end.
             """, "", "true\n"
+        },
+        {
+            """
+            program TestIntegerAndNoCircuit;
+            var i: integer;
+            function SideEffect(): integer;
+            begin
+              writeln(2);
+              return 1;
+            end;
+            begin
+              i := 0 and (SideEffect());
+              writeln(i);
+            end.
+            """, "", "2\n0\n"
+        },
+        {
+            """
+            program TestIntegerOrNoCircuit;
+            var i: integer;
+            function SideEffect(): integer;
+            begin
+              writeln(2);
+              return 1;
+            end;
+            begin
+              i := 0 or (SideEffect());
+              writeln(i);
+            end.
+            """, "", "2\n1\n"
         },
         { "program Test; begin if true then writeln(1); end.", "", "1\n" },
         { "program Test; begin if false then writeln(1) else writeln(2); end.", "", "2\n" },
