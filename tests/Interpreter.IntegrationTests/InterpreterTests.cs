@@ -519,6 +519,182 @@ public class InterpreterTests
             """,
             "", "11122\n222\n3\n3\n"
         },
+        {
+            """
+            program WhileInsideFor;
+            var i, j: integer;
+            begin
+                for i := 1 to 3
+                do
+                    begin
+                        j := 0;
+                        while j < i
+                        do
+                            begin
+                                j := j + 1;
+                                write(i * 10 + j);
+                            end;
+                    end;
+                writeln(i);
+                writeln(j);
+            end.
+            """,
+            "", "1121223132333\n3\n"
+        },
+        {
+            """
+            program NestedReturn;
+            var i: integer;
+            function Find(target: integer): integer;
+            var i, j: integer;
+            begin
+                i := 0;
+                while i < 3
+                do
+                    begin
+                        i := i + 1;
+                        for j := 1 to 3
+                        do
+                            if i * 10 + j = target
+                            then
+                                return i * 10 + j;
+                    end;
+                return -1;
+            end;
+            begin
+                for i := 1 to 3
+                do
+                    writeln(Find(i * 10 + 2));
+                writeln(Find(44));
+                writeln(i);
+            end.
+            """,
+            "", "12\n22\n32\n-1\n3\n"
+        },
+        {
+            """
+            program NestedBounds;
+            var i, j: integer;
+            begin
+                for i := 1 to 3
+                do
+                    begin
+                        for j := i to 2
+                        do
+                            write(i * 10 + j);
+                        writeln(j);
+                    end;
+                writeln(i);
+            end.
+            """,
+            "", "11122\n222\n3\n3\n"
+        },
+        { "program Test; begin writeln(true); writeln(false); end.", "", "true\nfalse\n" },
+        { "program Test; begin writeln(true and true); writeln(true and false); writeln(false or true); writeln(false or false); writeln(not false); end.", "", "true\nfalse\ntrue\nfalse\ntrue\n" },
+        { "program Test; begin writeln(true = true); writeln(true = false); writeln(true <> true); writeln(true <> false); end.", "", "true\nfalse\nfalse\ntrue\n" },
+        { "program Test; var b: boolean; begin writeln(b); b := true; writeln(b); end.", "", "false\ntrue\n" },
+        {
+            """
+            program BoolFunc;
+            function TrueReturn(): boolean;
+              begin
+                return true;
+              end;
+            begin
+                writeln(TrueReturn());
+            end.
+            """, "", "true\n"
+        },
+        {
+            """
+            program BoolFunc;
+            function DefaultBoolValueReturn(): boolean;
+              begin
+              end;
+            begin
+                writeln(DefaultBoolValueReturn());
+            end.
+            """, "", "false\n"
+        },
+        {
+            """
+            program TestBoolAndCircuit;
+            var b: boolean;
+            function SideEffect(): boolean;
+            begin
+              write(1);
+              return true;
+            end;
+            begin
+              b := false and (SideEffect());
+              writeln(b);
+            end.
+            """, "", "false\n"
+        },
+        {
+            """
+            program TestBoolOrCircuit;
+            var b: boolean;
+            function SideEffect(): boolean;
+            begin
+              write(1);
+              return false;
+            end;
+            begin
+              b := true or (SideEffect());
+              writeln(b);
+            end.
+            """, "", "true\n"
+        },
+        {
+            """
+            program TestIntegerAndNoCircuit;
+            var i: integer;
+            function SideEffect(): integer;
+            begin
+              writeln(2);
+              return 1;
+            end;
+            begin
+              i := 0 and (SideEffect());
+              writeln(i);
+            end.
+            """, "", "2\n0\n"
+        },
+        {
+            """
+            program TestIntegerOrNoCircuit;
+            var i: integer;
+            function SideEffect(): integer;
+            begin
+              writeln(2);
+              return 1;
+            end;
+            begin
+              i := 0 or (SideEffect());
+              writeln(i);
+            end.
+            """, "", "2\n1\n"
+        },
+        { "program Test; begin if true then writeln(1); end.", "", "1\n" },
+        { "program Test; begin if false then writeln(1) else writeln(2); end.", "", "2\n" },
+        {
+          """
+          program Test;
+          var i: integer; b: boolean;
+          begin
+            i := 0;
+            b := true;
+            while b
+            do
+            begin
+              writeln(i);
+              i := i + 1;
+              if i = 3 then b := false;
+            end;
+          end.
+          """, "", "0\n1\n2\n"
+        },
     };
 
     [Theory]
@@ -717,6 +893,34 @@ public class InterpreterTests
         },
         {
             """
+            program ReadIntoCounter;
+            var i: integer;
+            begin
+                write(7);
+                for i := 1 to 2
+                do
+                    I := read();
+            end.
+            """,
+            "Cannot assign to active for loop counter 'i'", ""
+        },
+        {
+            """
+            program ModifyCounterInWhile;
+            var i: integer;
+            begin
+                write(7);
+                for i := 1 to 2
+                do
+                    while 1 = 2
+                    do
+                        i := 2;
+            end.
+            """,
+            "Cannot assign to active for loop counter 'i'", ""
+        },
+        {
+            """
             program ModifyOuterCounter;
             var i, j: integer;
             begin
@@ -829,6 +1033,31 @@ public class InterpreterTests
         },
         { "program Test; begin write(7); write(1 = (2 = 2)); end.", "Binary operation Equal is not allowed", "" },
         { "program Test; begin write(7); write(1 and (2 = 2)); end.", "Binary operation And is not allowed", "" },
+        { "program Test; begin write(7); writeln(true + 1); end.", "Binary operation Add is not allowed", "" },
+        { "program Test; begin write(7); writeln(true * false); end.", "Binary operation Multiply is not allowed", "" },
+        { "program Test; begin write(7); writeln(true / false); end.", "Binary operation RealDivide is not allowed", "" },
+        { "program Test; begin write(7); writeln(true div false); end.", "Binary operation Divide is not allowed", "" },
+        { "program Test; begin write(7); writeln(true mod false); end.", "Binary operation Modulo is not allowed", "" },
+        { "program Test; begin write(7); writeln(true <= false); end.", "Binary operation LessThanOrEqual is not allowed", "" },
+        { "program Test; begin write(7); writeln(true > false); end.", "Binary operation GreaterThan is not allowed", "" },
+        { "program Test; begin write(7); writeln(true >= false); end.", "Binary operation GreaterThanOrEqual is not allowed", "" },
+        { "program Test; begin write(7); writeln(true and 1); end.", "Binary operation And is not allowed", "" },
+        { "program Test; begin write(7); writeln(true and 1.0); end.", "Binary operation And is not allowed", "" },
+        { "program Test; begin write(7); writeln(false or 1.0); end.", "Binary operation Or is not allowed", "" },
+        { "program Test; begin write(7); writeln(not 1.0); end.", "Unary operation Not is not allowed", "" },
+        { "program Test; begin write(7); if 1 then writeln(1); end.", "If condition must have type Boolean", "" },
+        { "program Test; begin write(7); if 1.0 then writeln(1); end.", "If condition must have type Boolean", "" },
+        { "program Test; var b: boolean; begin write(7); b := 1; end.", "Assignment value must have type Boolean", "" },
+        { "program Test; var b: boolean; begin write(7); b := 1.0; end.", "Assignment value must have type Boolean", "" },
+        { "program Test; procedure P(x: integer); begin end; begin write(7); P(true); end.", "Argument 1 of 'p' must have type Integer", "" },
+        { "program Test; function F(x: real): real; begin return x; end; begin write(7); writeln(F(false)); end.", "Argument 1 of 'f' must have type Real", "" },
+        { "program Test; function F(): boolean; begin return 1; end; begin write(7); writeln(F()); end.", "Return value must have type Boolean", "" },
+        { "program Test; var i: integer; begin write(7); for i := true to false do write(i); end.", "For start value must have type Integer", "" },
+        { "program Test; var i: integer; begin write(7); for i := 1 to true do write(i); end.", "For end value must have type Integer", "" },
+        { "program Test; var b: boolean; begin write(7); for b := 1 to 2 do write(1); end.", "For counter must have type Integer, got Boolean", "" },
+        { "program Test; begin write(7); writeln(trunc(true)); end.", "Argument 1 of 'trunc' must have type Real", "" },
+        { "program Test; begin write(7); writeln(round(false)); end.", "Argument 1 of 'round' must have type Real", "" },
+        { "program Test; begin write(7); writeln(inttoreal(true)); end.", "Argument 1 of 'inttoreal' must have type Integer", "" },
     };
 
     [Theory]
