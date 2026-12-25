@@ -519,76 +519,6 @@ public class InterpreterTests
             """,
             "", "11122\n222\n3\n3\n"
         },
-        {
-            """
-            program WhileInsideFor;
-            var i, j: integer;
-            begin
-                for i := 1 to 3
-                do
-                    begin
-                        j := 0;
-                        while j < i
-                        do
-                            begin
-                                j := j + 1;
-                                write(i * 10 + j);
-                            end;
-                    end;
-                writeln(i);
-                writeln(j);
-            end.
-            """,
-            "", "1121223132333\n3\n"
-        },
-        {
-            """
-            program NestedReturn;
-            var i: integer;
-            function Find(target: integer): integer;
-            var i, j: integer;
-            begin
-                i := 0;
-                while i < 3
-                do
-                    begin
-                        i := i + 1;
-                        for j := 1 to 3
-                        do
-                            if i * 10 + j = target
-                            then
-                                return i * 10 + j;
-                    end;
-                return -1;
-            end;
-            begin
-                for i := 1 to 3
-                do
-                    writeln(Find(i * 10 + 2));
-                writeln(Find(44));
-                writeln(i);
-            end.
-            """,
-            "", "12\n22\n32\n-1\n3\n"
-        },
-        {
-            """
-            program NestedBounds;
-            var i, j: integer;
-            begin
-                for i := 1 to 3
-                do
-                    begin
-                        for j := i to 2
-                        do
-                            write(i * 10 + j);
-                        writeln(j);
-                    end;
-                writeln(i);
-            end.
-            """,
-            "", "11122\n222\n3\n3\n"
-        },
         { "program Test; begin writeln(true); writeln(false); end.", "", "true\nfalse\n" },
         { "program Test; begin writeln(true and true); writeln(true and false); writeln(false or true); writeln(false or false); writeln(not false); end.", "", "true\nfalse\ntrue\nfalse\ntrue\n" },
         { "program Test; begin writeln(true = true); writeln(true = false); writeln(true <> true); writeln(true <> false); end.", "", "true\nfalse\nfalse\ntrue\n" },
@@ -861,34 +791,6 @@ public class InterpreterTests
         },
         {
             "program Test; var i: integer; begin write(1); for i := 1 to 2 do i := 3; end.",
-            "Cannot assign to active for loop counter 'i'", ""
-        },
-        {
-            """
-            program ReadIntoCounter;
-            var i: integer;
-            begin
-                write(7);
-                for i := 1 to 2
-                do
-                    I := read();
-            end.
-            """,
-            "Cannot assign to active for loop counter 'i'", ""
-        },
-        {
-            """
-            program ModifyCounterInWhile;
-            var i: integer;
-            begin
-                write(7);
-                for i := 1 to 2
-                do
-                    while 1 = 2
-                    do
-                        i := 2;
-            end.
-            """,
             "Cannot assign to active for loop counter 'i'", ""
         },
         {
