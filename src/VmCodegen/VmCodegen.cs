@@ -147,6 +147,20 @@ public class VmCodegen : IAstVisitor
             return;
         }
 
+        FunctionDeclaration function = (FunctionDeclaration)node.Function!;
+        for (int i = node.Arguments.Count; i < function.Parameters.Count; i++)
+        {
+            VariableDeclaration parameter = function.Parameters[i];
+            if (parameter.DefaultValue is null)
+            {
+                throw new CodegenException(
+                    $"Missing argument for parameter '{parameter.Name}'",
+                    node.Position);
+            }
+
+            parameter.DefaultValue.Accept(this);
+        }
+
         _pendingCalls.Add((_instructions.Count, node.Name));
         _instructions.Add(new Instruction(OpCodes.Call));
     }

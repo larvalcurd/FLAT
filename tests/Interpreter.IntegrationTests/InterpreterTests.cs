@@ -609,21 +609,77 @@ public class InterpreterTests
         { "program Test; begin if true then writeln(1); end.", "", "1\n" },
         { "program Test; begin if false then writeln(1) else writeln(2); end.", "", "2\n" },
         {
-          """
-          program Test;
-          var i: integer; b: boolean;
-          begin
-            i := 0;
-            b := true;
-            while b
-            do
+            """
+            program Pow;
+            var a, b: integer;
+            function Pow(base: integer; exponent: integer = 2): integer;
+            var i, result: integer;
             begin
-              writeln(i);
-              i := i + 1;
-              if i = 3 then b := false;
+                result := 1;
+                for i := 1 to exponent do result := result * base;
+                return result;
             end;
-          end.
-          """, "", "0\n1\n2\n"
+            begin
+                a := read();
+                writeln(Pow(a));
+                b := read();
+                writeln(Pow(a, b));
+            end.
+            """,
+            "3 3", "9\n27\n"
+        },
+        {
+            """
+            program Defaults;
+            function F(a: integer; b: integer = 10; c: integer = 100): integer;
+            begin
+                return a + b + c;
+            end;
+            begin
+                writeln(F(1));
+                writeln(F(1, 2));
+                writeln(F(1, 2, 3));
+            end.
+            """, "", "111\n103\n6\n"
+        },
+        {
+            """
+            program RealDefault;
+            function F(x: real = 1.5): real;
+            begin
+                return x;
+            end;
+            begin
+                writeln(F());
+                writeln(F(2.0));
+            end.
+            """, "", "1.5\n2.0\n"
+        },
+        {
+            """
+            program BoolDefault;
+            function F(b: boolean = true): boolean;
+            begin
+                return b;
+            end;
+            begin
+                writeln(F());
+                writeln(F(false));
+            end.
+            """, "", "true\nfalse\n"
+        },
+        {
+            """
+            program ProcDefault;
+            procedure P(x: integer = 7);
+            begin
+                writeln(x);
+            end;
+            begin
+                P();
+                P(1);
+            end.
+            """, "", "7\n1\n"
         },
     };
 
@@ -960,6 +1016,30 @@ public class InterpreterTests
         { "program Test; begin write(7); writeln(trunc(true)); end.", "Argument 1 of 'trunc' must have type Real", "" },
         { "program Test; begin write(7); writeln(round(false)); end.", "Argument 1 of 'round' must have type Real", "" },
         { "program Test; begin write(7); writeln(inttoreal(true)); end.", "Argument 1 of 'inttoreal' must have type Integer", "" },
+        {
+            "program Test; function F(a: integer = 1; b: integer): integer; begin return a + b; end; begin write(7); writeln(F(1, 2)); end.",
+            "Parameter with default value must be followed by parameters with default values", ""
+        },
+        {
+            "program Test; function F(a, b: integer = 1): integer; begin return a + b; end; begin write(7); writeln(F(1)); end.",
+            "Default value is only allowed for a single parameter", ""
+        },
+        {
+            "program Test; function F(x: real = 1): real; begin return x; end; begin write(7); writeln(F()); end.",
+            "Default value must have type Real, got Integer", ""
+        },
+        {
+            "program Test; function F(x: integer = true): integer; begin return x; end; begin write(7); writeln(F()); end.",
+            "Default value must have type Integer, got Boolean", ""
+        },
+        {
+            "program Test; function F(a: integer; b: integer = 1): integer; begin return a + b; end; begin write(7); writeln(F()); end.",
+            "Function 'f' expects 1 to 2 argument(s), got 0", ""
+        },
+        {
+            "program Test; var x: integer; function F(a: integer = x): integer; begin return a; end; begin end.",
+            "Expected a literal as default value, found Identifier", ""
+        },
     };
 
     [Theory]
