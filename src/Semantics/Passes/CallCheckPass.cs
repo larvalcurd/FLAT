@@ -21,6 +21,26 @@ public class CallCheckPass : AbstractPass
         }
     }
 
+    public override void Visit(FunctionDeclaration node)
+    {
+        bool seenDefault = false;
+        foreach (VariableDeclaration parameter in node.Parameters)
+        {
+            if (parameter.DefaultValue is not null)
+            {
+                seenDefault = true;
+            }
+            else if (seenDefault)
+            {
+                throw new SemanticException(
+                    "Parameter with default value must be followed by parameters with default values",
+                    parameter.Position);
+            }
+        }
+
+        base.Visit(node);
+    }
+
     private static void CheckCall(FunctionCallExpression node, bool usedAsExpression)
     {
         FunctionSignature signature = node.Function!.Signature;
@@ -34,14 +54,28 @@ public class CallCheckPass : AbstractPass
 
         int actual = node.Arguments.Count;
         int required = signature.RequiredArguments;
-        if (signature.RepeatArguments ? actual < required : actual != required)
+        int total = signature.HasNumericParameters
+            ? (signature.RepeatArguments ? int.MaxValue : required)
+            : signature.ParameterTypes.Count;
+        string kind = signature.ReturnsValue ? "Function" : "Procedure";
+        if (signature.RepeatArguments)
         {
-            string kind = signature.ReturnsValue ? "Function" : "Procedure";
-            string qualifier = signature.RepeatArguments ? "at least " : "";
+            if (actual < required)
+            {
+                throw new SemanticException(
+                    $"{kind} '{node.Name}' expects at least {required} argument(s), got {actual}",
+                    node.Position);
+            }
+
+            return;
+        }
+
+        if (actual < required || actual > total)
+        {
+            string range = required == total ? $"{required}" : $"{required} to {total}";
             throw new SemanticException(
-                $"{kind} '{node.Name}' expects {qualifier}{required} argument(s), got {actual}",
-                node.Position
-            );
+                $"{kind} '{node.Name}' expects {range} argument(s), got {actual}",
+                node.Position);
         }
     }
 }
