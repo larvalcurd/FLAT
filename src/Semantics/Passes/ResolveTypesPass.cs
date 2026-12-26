@@ -49,6 +49,11 @@ public sealed class ResolveTypesPass : AbstractPass
         );
     }
 
+    public override void Visit(VariableDeclaration node)
+    {
+        node.DefaultValue?.Accept(this);
+    }
+
     private static DataType? CheckArguments(FunctionCallExpression node, FunctionSignature signature)
     {
         DataType? numericType = null;
