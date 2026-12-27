@@ -16,6 +16,7 @@ public class SemanticsChecker
         [
             new ResolveNamesPass(symbols),
             new ForCounterCheckPass(),
+            new LoopControlCheckPass(),
             new ReturnCheckPass(),
             new CallCheckPass(),
             new ResolveTypesPass(),

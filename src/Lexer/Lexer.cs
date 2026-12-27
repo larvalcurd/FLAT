@@ -43,6 +43,8 @@ public class Lexer(string source)
         { "mod", TokenType.Mod },
         { "for", TokenType.For },
         { "to", TokenType.To },
+        { "break", TokenType.Break },
+        { "continue", TokenType.Continue },
     };
 
     private static readonly Dictionary<char, TokenType> SingleCharTokens = new()

@@ -103,6 +103,8 @@ public class LexerTests
             { "mod", TokenType.Mod },
             { "for", TokenType.For },
             { "to", TokenType.To },
+            { "break", TokenType.Break },
+            { "continue", TokenType.Continue },
         };
     }
 

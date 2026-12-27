@@ -158,6 +158,8 @@ public class Parser
             TokenType.If => ParseIf(),
             TokenType.While => ParseWhile(),
             TokenType.For => ParseFor(),
+            TokenType.Break => new BreakStatement(Advance().Position),
+            TokenType.Continue => new ContinueStatement(Advance().Position),
             TokenType.Write => ParseWrite(TokenType.Write, false),
             TokenType.Writeln => ParseWrite(TokenType.Writeln, true),
             TokenType.Return => ParseReturn(),
