@@ -4,6 +4,37 @@ namespace Interpreter.IntegrationTests;
 
 public class InterpreterTests
 {
+    private const string GcdProgram = """
+        program GCD;
+        var a, b, c: integer;
+        begin
+            a := read();
+            b := read();
+            while b <> 0
+            do
+                begin
+                    c := a mod b;
+                    a := b;
+                    b := c;
+                end;
+            writeln(a);
+        end.
+        """;
+
+    private const string PowProgram = """
+        program Pow;
+        var a, b, c, i: integer;
+        begin
+            a := read();
+            b := read();
+            c := 1;
+            for i := 1 to b
+            do
+                c := c * a;
+            writeln(c);
+        end.
+        """;
+
     private const string IsPrimeProgram = """
         program IsPrime;
         var n, i: integer;
@@ -223,22 +254,10 @@ public class InterpreterTests
             """,
             "5", "120\n"
         },
-        {
-            "program GCD; var a, b, c: integer; begin a := read(); b := read(); while b <> 0 do begin c := a mod b; a := b; b := c; end; writeln(a); end.",
-            "48 18", "6\n"
-        },
-        {
-            "program GCD; var a, b, c: integer; begin a := read(); b := read(); while b <> 0 do begin c := a mod b; a := b; b := c; end; writeln(a); end.",
-            "7 0", "7\n"
-        },
-        {
-            "program Pow; var a, b, c, i: integer; begin a := read(); b := read(); c := 1; for i := 1 to b do c := c * a; writeln(c); end.",
-            "2 5", "32\n"
-        },
-        {
-            "program Pow; var a, b, c, i: integer; begin a := read(); b := read(); c := 1; for i := 1 to b do c := c * a; writeln(c); end.",
-            "3 0", "1\n"
-        },
+        { GcdProgram, "48 18", "6\n" },
+        { GcdProgram, "7 0", "7\n" },
+        { PowProgram, "2 5", "32\n" },
+        { PowProgram, "3 0", "1\n" },
         { IsPrimeProgram, "1", "0\n" },
         { IsPrimeProgram, "2", "1\n" },
         { IsPrimeProgram, "9", "0\n" },
