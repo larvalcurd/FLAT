@@ -51,7 +51,7 @@ public class Parser
         Advance();
         do
         {
-            ParseVariableDeclarations(declarations);
+            ParseDeclarations(declarations, allowDefault: false);
             Expect(TokenType.Semicolon);
         }
         while (_currentToken.Type == TokenType.Identifier);
@@ -59,7 +59,7 @@ public class Parser
         return declarations;
     }
 
-    private void ParseVariableDeclarations(List<VariableDeclaration> declarations)
+    private void ParseDeclarations(List<VariableDeclaration> declarations, bool allowDefault)
     {
         List<Token> names = [Expect(TokenType.Identifier)];
         while (_currentToken.Type == TokenType.Comma)
@@ -70,9 +70,23 @@ public class Parser
 
         Expect(TokenType.Colon);
         DataType type = ParseType();
+        LiteralExpression? defaultValue = null;
+        if (allowDefault && _currentToken.Type == TokenType.Equal)
+        {
+            Token equalToken = Advance();
+            if (names.Count > 1)
+            {
+                throw new ParserException(
+                    "Default value is only allowed for a single parameter",
+                    equalToken.Position);
+            }
+
+            defaultValue = ParseLiteral(isDefaultValue: true);
+        }
+
         foreach (Token name in names)
         {
-            declarations.Add(new VariableDeclaration(name.Value, name.Position, type));
+            declarations.Add(new VariableDeclaration(name.Value, name.Position, type, defaultValue));
         }
     }
 
@@ -123,90 +137,16 @@ public class Parser
         List<VariableDeclaration> parameters = [];
         if (_currentToken.Type != TokenType.CloseParen)
         {
-            ParseParameterDeclarations(parameters);
+            ParseDeclarations(parameters, allowDefault: true);
             while (_currentToken.Type == TokenType.Semicolon)
             {
                 Advance();
-                ParseParameterDeclarations(parameters);
+                ParseDeclarations(parameters, allowDefault: true);
             }
         }
 
         Expect(TokenType.CloseParen);
         return parameters;
-    }
-
-    private void ParseParameterDeclarations(List<VariableDeclaration> parameters)
-    {
-        List<Token> names = [Expect(TokenType.Identifier)];
-        while (_currentToken.Type == TokenType.Comma)
-        {
-            Advance();
-            names.Add(Expect(TokenType.Identifier));
-        }
-
-        Expect(TokenType.Colon);
-        DataType type = ParseType();
-        Expression? defaultValue = null;
-        if (_currentToken.Type == TokenType.Equal)
-        {
-            Token equalToken = Advance();
-            if (names.Count > 1)
-            {
-                throw new ParserException(
-                    "Default value is only allowed for a single parameter",
-                    equalToken.Position);
-            }
-
-            defaultValue = ParseDefaultValue();
-        }
-
-        foreach (Token name in names)
-        {
-            parameters.Add(new VariableDeclaration(name.Value, name.Position, type, defaultValue));
-        }
-    }
-
-    private Expression ParseDefaultValue()
-    {
-        SourcePosition pos = _currentToken.Position;
-        bool isNegative = false;
-
-        if (_currentToken.Type == TokenType.Minus)
-        {
-            isNegative = true;
-            Advance();
-        }
-
-        switch (_currentToken.Type)
-        {
-            case TokenType.True or TokenType.False:
-                {
-                    if (isNegative)
-                    {
-                        throw new ParserException("Default value cannot be negative for boolean type", pos);
-                    }
-
-                    Token boolean = Advance();
-                    return new LiteralExpression(boolean.Type == TokenType.True, pos);
-                }
-
-            case TokenType.IntegerLiteral:
-                {
-                    Token number = Advance();
-                    return !int.TryParse(number.Value, out int value) ? throw new ParserException("Integer is out of range", number.Position) : new LiteralExpression(isNegative ? -value : value, pos);
-                }
-
-            case TokenType.RealLiteral:
-                {
-                    Token real = Advance();
-                    return !RealNumber.TryParse(real.Value, out float valueReal) ? throw new ParserException("Real is out of range", real.Position) : new LiteralExpression(isNegative ? -valueReal : valueReal, pos);
-                }
-
-            default:
-                throw new ParserException(
-                    $"Expected a literal as default value, found {_currentToken.Type}",
-                    _currentToken.Position);
-        }
     }
 
     private BlockStatement ParseBlock()
@@ -432,25 +372,55 @@ public class Parser
                 return expression;
             case TokenType.Read or TokenType.Readln or TokenType.ReadReal or TokenType.ReadlnReal:
                 return ParseRead();
-            case TokenType.RealLiteral:
-                Token real = Advance();
-                return !RealNumber.TryParse(real.Value, out float valueReal)
-                    ? throw new ParserException("Real is out of range", real.Position)
-                    : new LiteralExpression(valueReal, real.Position);
-            case TokenType.True or TokenType.False:
-                Token boolean = Advance();
-                return new LiteralExpression(boolean.Type == TokenType.True, boolean.Position);
             case TokenType.Identifier:
                 return ParseIdentifierExpression();
+            default:
+                return ParseLiteral(isDefaultValue: false);
         }
+    }
 
-        Token number = Expect(TokenType.IntegerLiteral);
-        if (!int.TryParse(number.Value, out int value))
+    private LiteralExpression ParseLiteral(bool isDefaultValue)
+    {
+        SourcePosition position = _currentToken.Position;
+        bool negative = isDefaultValue && _currentToken.Type == TokenType.Minus;
+        if (negative)
         {
-            throw new ParserException("Integer is out of range", number.Position);
+            Advance();
         }
 
-        return new LiteralExpression(value, number.Position);
+        switch (_currentToken.Type)
+        {
+            case TokenType.True or TokenType.False:
+                if (negative)
+                {
+                    throw new ParserException("Default value cannot be negative for boolean type", position);
+                }
+
+                return new LiteralExpression(Advance().Type == TokenType.True, position);
+            case TokenType.RealLiteral:
+                Token real = Advance();
+                if (!RealNumber.TryParse(real.Value, out float realValue))
+                {
+                    throw new ParserException("Real is out of range", real.Position);
+                }
+
+                return new LiteralExpression(negative ? -realValue : realValue, position);
+            default:
+                if (isDefaultValue && _currentToken.Type != TokenType.IntegerLiteral)
+                {
+                    throw new ParserException(
+                        $"Expected a literal as default value, found {_currentToken.Type}",
+                        _currentToken.Position);
+                }
+
+                Token number = Expect(TokenType.IntegerLiteral);
+                if (!int.TryParse(number.Value, out int value))
+                {
+                    throw new ParserException("Integer is out of range", number.Position);
+                }
+
+                return new LiteralExpression(negative ? -value : value, position);
+        }
     }
 
     private FunctionCallExpression ParseRead()
