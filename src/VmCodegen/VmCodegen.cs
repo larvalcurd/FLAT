@@ -151,15 +151,7 @@ public class VmCodegen : IAstVisitor
         FunctionDeclaration function = (FunctionDeclaration)node.Function!;
         for (int i = node.Arguments.Count; i < function.Parameters.Count; i++)
         {
-            VariableDeclaration parameter = function.Parameters[i];
-            if (parameter.DefaultValue is null)
-            {
-                throw new CodegenException(
-                    $"Missing argument for parameter '{parameter.Name}'",
-                    node.Position);
-            }
-
-            parameter.DefaultValue.Accept(this);
+            function.Parameters[i].DefaultValue!.Accept(this);
         }
 
         _pendingCalls.Add((_instructions.Count, node.Name));
@@ -286,12 +278,12 @@ public class VmCodegen : IAstVisitor
 
     public void Visit(BreakStatement node)
     {
-        EmitLoopJump(node, isContinue: false);
+        EmitLoopJump(isContinue: false);
     }
 
     public void Visit(ContinueStatement node)
     {
-        EmitLoopJump(node, isContinue: true);
+        EmitLoopJump(isContinue: true);
     }
 
     private List<(int Index, bool IsContinue)> GenerateLoopBody(Statement body)
@@ -310,14 +302,9 @@ public class VmCodegen : IAstVisitor
         return jumps;
     }
 
-    private void EmitLoopJump(Statement node, bool isContinue)
+    private void EmitLoopJump(bool isContinue)
     {
-        if (!_loopJumps.TryPeek(out List<(int Index, bool IsContinue)>? jumps))
-        {
-            throw new CodegenException("Loop jump must be inside a loop", node.Position);
-        }
-
-        jumps.Add((_instructions.Count, isContinue));
+        _loopJumps.Peek().Add((_instructions.Count, isContinue));
         _instructions.Add(new Instruction(OpCodes.Jump));
     }
 
