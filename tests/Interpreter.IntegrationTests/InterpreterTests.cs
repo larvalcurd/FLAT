@@ -184,6 +184,22 @@ public class InterpreterTests
     public static TheoryData<string, string, string> AlgorithmCases() => new()
     {
         {
+            """
+            program Factorial;
+            function Fact(n: integer): integer;
+            begin
+                if n = 0 
+                then 
+                    return 1;
+                return n * Fact(n - 1);
+            end;
+            begin
+                writeln(Fact(read()));
+            end.
+            """,
+            "5", "120\n"
+        },
+        {
             "program GCD; var a, b, c: integer; begin a := read(); b := read(); while b <> 0 do begin c := a mod b; a := b; b := c; end; writeln(a); end.",
             "48 18", "6\n"
         },
