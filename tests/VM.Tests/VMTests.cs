@@ -1027,12 +1027,19 @@ public class VmTests
         Assert.Equal(expected, output);
     }
 
+    [Fact]
+    public void Run_ReadRealEndsBeforeDecimalPoint_ReportsEndOfInput()
+    {
+        VmException error = AssertVmThrows("123", new Instruction(ReadReal));
+
+        Assert.Equal("Invalid real input: expected '.', got end of input", error.Message);
+    }
+
     public static TheoryData<string> ReadRealInvalidCases() =>
     [
         " ",
         "-",
         "abc",
-        "123",
         "123,5",
         "123.",
         "\u00A05.0",
@@ -1070,9 +1077,9 @@ public class VmTests
         return vm.StackSnapshot;
     }
 
-    private static void AssertVmThrows(string input, params Instruction[] prog)
+    private static VmException AssertVmThrows(string input, params Instruction[] prog)
     {
         VirtualMachine vm = Vm(input, new StringWriter(), prog);
-        Assert.Throws<VmException>(vm.Run);
+        return Assert.Throws<VmException>(vm.Run);
     }
 }

@@ -1400,10 +1400,29 @@ public class InterpreterTests
     [MemberData(nameof(RuntimeErrorCases))]
     public void Run_InvalidProgram_ReportsErrorAndStops(string source, string expectedError, string expectedOutput)
     {
+        AssertProgramError(source, TextReader.Null, expectedError, expectedOutput);
+    }
+
+    public static TheoryData<string> RealInputWithoutDecimalPointCases() =>
+    [
+        "program Test; begin write(1); write(readreal()); write(2); end.",
+        "program Test; begin write(1); write(readlnreal()); write(2); end.",
+    ];
+
+    [Theory]
+    [MemberData(nameof(RealInputWithoutDecimalPointCases))]
+    public void Run_RealInputWithoutDecimalPoint_ReportsEndOfInput(string source)
+    {
+        using StringReader input = new("123");
+        AssertProgramError(source, input, "Invalid real input: expected '.', got end of input", "1");
+    }
+
+    private static void AssertProgramError(string source, TextReader input, string expectedError, string expectedOutput)
+    {
         using StringWriter output = new();
         using StringWriter errors = new();
 
-        int exitCode = Interpreter.Run(source, TextReader.Null, output, errors);
+        int exitCode = Interpreter.Run(source, input, output, errors);
 
         Assert.Equal(1, exitCode);
         Assert.Equal(expectedOutput, output.ToString());

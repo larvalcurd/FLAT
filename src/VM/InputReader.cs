@@ -110,7 +110,8 @@ public class InputReader(TextReader input)
 
         if (ch != '.')
         {
-            throw new VmException($"Invalid real input: expected '.', got '{(char)ch}'");
+            string actual = ch == -1 ? "end of input" : $"'{(char)ch}'";
+            throw new VmException($"Invalid real input: expected '.', got {actual}");
         }
 
         text.Append('.');
