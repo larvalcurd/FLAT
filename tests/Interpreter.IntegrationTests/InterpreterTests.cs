@@ -522,6 +522,54 @@ public class InterpreterTests
             """,
             "", "13"
         },
+        {
+            """
+            program CounterAboveBound;
+            var i: integer;
+            procedure SetCounter();
+            begin
+                i := 5;
+            end;
+            begin
+                for i := 1 to 3
+                do
+                    begin
+                        write(i);
+                        if i > 3 
+                        then 
+                            break;
+                        SetCounter();
+                    end;
+                write(i);
+            end.
+            """,
+            "", "15"
+        },
+        {
+            """
+            program ContinueAboveBound;
+            var i: integer;
+            procedure SetCounter();
+            begin
+                i := 5;
+            end;
+            begin
+                for i := 1 to 3
+                do
+                    begin
+                        write(i);
+                        if i > 3 
+                        then 
+                            break;
+                        SetCounter();
+                        continue;
+                        write(0);
+                    end;
+                write(i);
+            end.
+            """,
+            "", "15"
+        },
     };
 
     public static TheoryData<string, string, string> SubprogramCases() => new()

@@ -260,7 +260,7 @@ public class VmCodegen : IAstVisitor
         int checkBoundIndex = _instructions.Count;
         _instructions.Add(new Instruction(OpCodes.LoadVar, node.CounterName));
         _instructions.Add(new Instruction(OpCodes.LoadVar, bound));
-        _instructions.Add(new Instruction(OpCodes.Eq));
+        _instructions.Add(new Instruction(OpCodes.Ge));
         int incrementJumpIndex = _instructions.Count;
         _instructions.Add(new Instruction(OpCodes.JumpIfFalse));
         int endJumpIndex = _instructions.Count;
