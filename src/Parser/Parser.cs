@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.CompilerServices;
 
 using Ast;
@@ -6,8 +7,6 @@ using Ast.Expressions;
 using Ast.Statements;
 
 using Lexer;
-
-using MicroPascal;
 
 namespace Parsing;
 
@@ -399,7 +398,14 @@ public class Parser
                 return new LiteralExpression(Advance().Type == TokenType.True, position);
             case TokenType.RealLiteral:
                 Token real = Advance();
-                if (!RealNumber.TryParse(real.Value, out float realValue))
+
+                bool parsed = float.TryParse(
+                    real.Value,
+                    NumberStyles.AllowDecimalPoint,
+                    CultureInfo.InvariantCulture,
+                    out float realValue);
+
+                if (!parsed || !float.IsFinite(realValue))
                 {
                     throw new ParserException("Real is out of range", real.Position);
                 }

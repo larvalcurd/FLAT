@@ -1,6 +1,5 @@
-﻿using System.Text;
-
-using MicroPascal;
+﻿using System.Globalization;
+using System.Text;
 
 using VM.Values;
 
@@ -132,7 +131,13 @@ public class InputReader(TextReader input)
 
         isLineEnd = ch is -1 or '\n' or '\r';
 
-        if (!RealNumber.TryParse(text.ToString(), out float result))
+        bool parsed = float.TryParse(
+            text.ToString(),
+            NumberStyles.AllowDecimalPoint,
+            CultureInfo.InvariantCulture,
+            out float result);
+
+        if (!parsed || !float.IsFinite(result))
         {
             throw new VmException("Real input is out of range");
         }
