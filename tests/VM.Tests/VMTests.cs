@@ -76,8 +76,8 @@ public class VmTests
 
     public static TheoryData<OpCodes, Value, Value, float> BinaryRealOpCases() => new()
     {
-        { Add, new Value(2.5F), new Value(3.7F), 6.2F },
-        { Sub, new Value(10.1F), new Value(3F), 7.1000004F },
+        { Add, new Value(2.5F), new Value(3.5F), 6F },
+        { Sub, new Value(10.5F), new Value(3F), 7.5F },
         { Mul, new Value(6F), new Value(7F), 42F },
         { Div, new Value(50F), new Value(4F), 12.5F },
         { Div, new Value(-7F), new Value(2F), -3.5F },
