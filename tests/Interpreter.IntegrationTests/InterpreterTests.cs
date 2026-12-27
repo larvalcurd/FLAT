@@ -15,14 +15,14 @@ public class InterpreterTests
             while prime and (i <= n div i)
             do
                 begin
-                    if n mod i = 0 
+                    if n mod i = 0
                     then
                         prime := false;
                     i := i + 1;
                 end;
             if prime
             then
-                writeln(1) 
+                writeln(1)
             else
                 writeln(0);
         end.
