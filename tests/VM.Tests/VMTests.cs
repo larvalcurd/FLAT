@@ -485,6 +485,7 @@ public class VmTests
         { Read, "42", 42 },
         { Read, "-2147483648", int.MinValue },
         { Read, "\n\t 1", 1 },
+        { Read, "\f2\r", 2 },
         { Read, "2147483647", int.MaxValue },
         { Readln, "10", 10 },
     };
@@ -538,6 +539,8 @@ public class VmTests
     [
         " ",
         "abc",
+        "\v5",
+        "5\u00A0",
         "12ab",
         "--5",
         "- 5",
@@ -1032,6 +1035,8 @@ public class VmTests
         "123",
         "123,5",
         "123.",
+        "\u00A05.0",
+        "5.0\v",
         "123.abc",
         "123.578a",
         "3402823500000000000000000000000000000000.00",

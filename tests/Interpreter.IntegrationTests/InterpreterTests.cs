@@ -4,6 +4,30 @@ namespace Interpreter.IntegrationTests;
 
 public class InterpreterTests
 {
+    private const string IsPrimeProgram = """
+        program IsPrime;
+        var n, i: integer;
+            prime: boolean;
+        begin
+            n := read();
+            prime := n >= 2;
+            i := 2;
+            while prime and (i <= n div i)
+            do
+                begin
+                    if n mod i = 0 
+                    then
+                        prime := false;
+                    i := i + 1;
+                end;
+            if prime
+            then
+                writeln(1) 
+            else
+                writeln(0);
+        end.
+        """;
+
     public static TheoryData<string, string> ExpressionPrecedenceCases() =>
         new() { { "2 + 3 * 4", "14" }, { "(2 + 3) * 4", "20" }, { "not 1 + 2", "0" }, };
 
@@ -188,8 +212,8 @@ public class InterpreterTests
             program Factorial;
             function Fact(n: integer): integer;
             begin
-                if n = 0 
-                then 
+                if n = 0
+                then
                     return 1;
                 return n * Fact(n - 1);
             end;
@@ -215,22 +239,10 @@ public class InterpreterTests
             "program Pow; var a, b, c, i: integer; begin a := read(); b := read(); c := 1; for i := 1 to b do c := c * a; writeln(c); end.",
             "3 0", "1\n"
         },
-        {
-            "program IsPrime; var n, i, prime: integer; begin n := read(); prime := 1; if n < 2 then prime := 0; i := 2; while i <= n div i do begin if n mod i = 0 then prime := 0; i := i + 1; end; writeln(prime); end.",
-            "1", "0\n"
-        },
-        {
-            "program IsPrime; var n, i, prime: integer; begin n := read(); prime := 1; if n < 2 then prime := 0; i := 2; while i <= n div i do begin if n mod i = 0 then prime := 0; i := i + 1; end; writeln(prime); end.",
-            "2", "1\n"
-        },
-        {
-            "program IsPrime; var n, i, prime: integer; begin n := read(); prime := 1; if n < 2 then prime := 0; i := 2; while i <= n div i do begin if n mod i = 0 then prime := 0; i := i + 1; end; writeln(prime); end.",
-            "9", "0\n"
-        },
-        {
-            "program IsPrime; var n, i, prime: integer; begin n := read(); prime := 1; if n < 2 then prime := 0; i := 2; while i <= n div i do begin if n mod i = 0 then prime := 0; i := i + 1; end; writeln(prime); end.",
-            "17", "1\n"
-        },
+        { IsPrimeProgram, "1", "0\n" },
+        { IsPrimeProgram, "2", "1\n" },
+        { IsPrimeProgram, "9", "0\n" },
+        { IsPrimeProgram, "17", "1\n" },
     };
 
     public static TheoryData<string, string, string> ConditionalCases() => new()
