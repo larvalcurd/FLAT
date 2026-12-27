@@ -1,4 +1,5 @@
 using Ast;
+using Ast.Declarations;
 using Ast.Expressions;
 using Ast.Statements;
 
@@ -12,6 +13,15 @@ public sealed class CheckTypesPass : AbstractPass
     {
         base.Visit(node);
         CheckType(node.Value, node.Variable!.DeclaredType, "Assignment value");
+    }
+
+    public override void Visit(VariableDeclaration node)
+    {
+        base.Visit(node);
+        if (node.DefaultValue is not null)
+        {
+            CheckType(node.DefaultValue, node.DeclaredType, "Default value");
+        }
     }
 
     public override void Visit(ReturnStatement node)

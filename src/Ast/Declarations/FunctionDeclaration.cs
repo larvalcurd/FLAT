@@ -13,7 +13,10 @@ public sealed class FunctionDeclaration(
     SourcePosition position
 ) : AbstractFunctionDeclaration(
     name,
-    new FunctionSignature([.. parameters.Select(parameter => parameter.DeclaredType)], returnType),
+    new FunctionSignature(
+        [.. parameters.Select(parameter => parameter.DeclaredType)],
+        returnType,
+        parameters.Count(parameter => parameter.DefaultValue == null)),
     position)
 {
     public DataType? ReturnType => Signature.ReturnType;
