@@ -56,10 +56,10 @@ public class DepthTests
                                                    program Test;
                                                    procedure CountDown(n: integer);
                                                    begin
-                                                       if n > 1 
-                                                       then 
-                                                           CountDown(n - 1) 
-                                                       else 
+                                                       if n > 1
+                                                       then
+                                                           CountDown(n - 1)
+                                                       else
                                                            write(n);
                                                    end;
                                                    begin

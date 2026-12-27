@@ -238,15 +238,15 @@ public class InterpreterTests
             var i: integer;
             begin
                 i := 0;
-                while i < 5 
-                do 
+                while i < 5
+                do
                   begin
                     i := i + 1;
-                    if i = 2 
-                    then 
+                    if i = 2
+                    then
                       continue;
-                    if i = 4 
-                    then 
+                    if i = 4
+                    then
                       break;
                     write(i);
                 end;
@@ -260,17 +260,17 @@ public class InterpreterTests
             program NestedLoopControl;
             var i, j: integer;
             begin
-                for i := 1 to 2 
-                do 
+                for i := 1 to 2
+                do
                   begin
-                    for j := 1 to 5 
-                    do 
+                    for j := 1 to 5
+                    do
                       begin
-                        if j = 2 
-                        then 
+                        if j = 2
+                        then
                           continue;
-                        if j = 4 
-                        then 
+                        if j = 4
+                        then
                           break;
                         writeln(i * 10 + j);
                     end;
@@ -535,8 +535,8 @@ public class InterpreterTests
                 do
                     begin
                         write(i);
-                        if i > 3 
-                        then 
+                        if i > 3
+                        then
                             break;
                         SetCounter();
                     end;
@@ -558,8 +558,8 @@ public class InterpreterTests
                 do
                     begin
                         write(i);
-                        if i > 3 
-                        then 
+                        if i > 3
+                        then
                             break;
                         SetCounter();
                         continue;
@@ -1115,10 +1115,10 @@ public class InterpreterTests
             var i, j: integer;
             begin
                 write(1);
-                for i := 1 to 2 
+                for i := 1 to 2
                 do
-                    for j := 1 to 2 
-                    do 
+                    for j := 1 to 2
+                    do
                         i := 3;
             end.
             """,
@@ -1130,10 +1130,10 @@ public class InterpreterTests
             var i: integer;
             begin
                 write(1);
-                for i := 1 to 2 
+                for i := 1 to 2
                 do
-                    for I := 1 to 2 
-                    do 
+                    for I := 1 to 2
+                    do
                         write(0);
             end.
             """,
@@ -1145,10 +1145,10 @@ public class InterpreterTests
             var i: integer;
             begin
                 write(1);
-                for i := 1 to 2 
+                for i := 1 to 2
                 do
-                    if 1 = 2 
-                    then 
+                    if 1 = 2
+                    then
                         i := 3;
             end.
             """,
