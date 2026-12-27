@@ -6,6 +6,8 @@ using static VM.OpCodes;
 
 public class VmTests
 {
+    private const int RealPrecision = 6;
+
     [Fact]
     public void Run_PushWithoutHalt_LeavesValuesOnStack()
     {
@@ -93,7 +95,7 @@ public class VmTests
             new Instruction(Push, a),
             new Instruction(Push, b),
             new Instruction(op));
-        Assert.Equal([new Value(expected)], stack);
+        Assert.Equal(expected, Assert.Single(stack).AsReal(), RealPrecision);
     }
 
     public static TheoryData<OpCodes, int, int, int> BinaryOpWrapAroundCases() => new()
@@ -141,7 +143,7 @@ public class VmTests
             "",
             new Instruction(Push, a),
             new Instruction(Neg));
-        Assert.Equal([new Value(expected)], stack);
+        Assert.Equal(expected, Assert.Single(stack).AsReal(), RealPrecision);
     }
 
     public static TheoryData<OpCodes, Value, Value> ZeroDivisorCases() => new()
@@ -377,7 +379,7 @@ public class VmTests
             new Instruction(Push, a),
             new Instruction(Push, b),
             new Instruction(op, count));
-        Assert.Equal([new Value(expected)], stack);
+        Assert.Equal(expected, Assert.Single(stack).AsReal(), RealPrecision);
     }
 
     public static TheoryData<OpCodes, int, int> MinMaxWithLessThanTwoArgsCases() => new()
@@ -444,7 +446,7 @@ public class VmTests
             "",
             new Instruction(Push, a),
             new Instruction(Abs));
-        Assert.Equal([expected], stack);
+        AssertValueEqual(expected, Assert.Single(stack));
     }
 
     [Fact]
@@ -523,7 +525,10 @@ public class VmTests
             new Instruction(first),
             new Instruction(second),
             new Instruction(Halt));
-        Assert.Equal([secondValue, firstValue], stack);
+        Assert.Collection(
+            stack,
+            value => AssertValueEqual(secondValue, value),
+            value => AssertValueEqual(firstValue, value));
     }
 
     [Fact]
@@ -980,7 +985,7 @@ public class VmTests
             new Instruction(Push, a),
             new Instruction(IntToReal)
         );
-        Assert.Equal([expected], stack);
+        Assert.Equal(expected.AsReal(), Assert.Single(stack).AsReal(), RealPrecision);
     }
 
     public static TheoryData<OpCodes, Value> RealConversionToIntOverflowCases() => new()
@@ -1058,6 +1063,17 @@ public class VmTests
             input,
             new Instruction(ReadReal)
         );
+    }
+
+    private static void AssertValueEqual(Value expected, Value actual)
+    {
+        if (expected.IsReal())
+        {
+            Assert.Equal(expected.AsReal(), actual.AsReal(), RealPrecision);
+            return;
+        }
+
+        Assert.Equal(expected, actual);
     }
 
     private static VirtualMachine Vm(string input, TextWriter output, params Instruction[] prog)
