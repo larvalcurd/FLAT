@@ -34,19 +34,20 @@ public class VmTests
             new Instruction(Halt)));
     }
 
-    [Fact]
-    public void Run_PushWithoutOperand_Throws()
-        => AssertVmThrows(
-            "",
-            new Instruction(Push),
-            new Instruction(Halt));
+    public static TheoryData<OpCodes> InvalidInitialInstructionCases() =>
+    [
+        Push,
+        Add,
+        Write,
+        PopVars,
+        Return,
+        (OpCodes)999,
+    ];
 
-    [Fact]
-    public void Run_AddOnEmptyStack_Throws()
-        => AssertVmThrows(
-            "",
-            new Instruction(Add),
-            new Instruction(Halt));
+    [Theory]
+    [MemberData(nameof(InvalidInitialInstructionCases))]
+    public void Run_InvalidInitialInstruction_Throws(OpCodes op)
+        => AssertVmThrows("", new Instruction(op), new Instruction(Halt));
 
     public static TheoryData<OpCodes, Value, Value, int> BinaryIntegerOpCases() => new()
     {
@@ -114,7 +115,10 @@ public class VmTests
         Assert.Equal([new Value(expected)], stack);
     }
 
-    public static TheoryData<int, int> NegFlipSignIntegerCases() => new() { { -5, 5 }, { 5, -5 }, };
+    public static TheoryData<int, int> NegFlipSignIntegerCases() => new()
+    {
+        { -5, 5 }, { 5, -5 }, { int.MinValue, int.MinValue },
+    };
 
     [Theory]
     [MemberData(nameof(NegFlipSignIntegerCases))]
@@ -140,59 +144,34 @@ public class VmTests
         Assert.Equal([new Value(expected)], stack);
     }
 
-    [Fact]
-    public void Run_NegInstruction_WrapsAround()
+    public static TheoryData<OpCodes, Value, Value> ZeroDivisorCases() => new()
     {
-        IReadOnlyList<Value> stack = RunStack(
-            "",
-            new Instruction(Push, int.MinValue),
-            new Instruction(Neg));
-        Assert.Equal([new Value(int.MinValue)], stack);
-    }
-
-    public static TheoryData<Value, Value> DivByZeroCases() => new()
-    {
-        { new Value(10), new Value(0) },
-        { new Value(10F), new Value(0F) },
+        { Div, new Value(10), new Value(0) },
+        { Div, new Value(10F), new Value(0F) },
+        { Mod, new Value(10), new Value(0) },
     };
 
     [Theory]
-    [MemberData(nameof(DivByZeroCases))]
-    public void Run_DivisionByZero_Throws(Value a, Value zero)
+    [MemberData(nameof(ZeroDivisorCases))]
+    public void Run_ZeroDivisor_Throws(OpCodes op, Value dividend, Value zero)
         => AssertVmThrows(
             "",
-            new Instruction(Push, a),
+            new Instruction(Push, dividend),
             new Instruction(Push, zero),
-            new Instruction(Div));
+            new Instruction(op));
 
-    [Fact]
-    public void Run_ModuloByZero_Throws()
-        => AssertVmThrows(
-            "",
-            new(Push, 10),
-            new Instruction(Push, 0),
-            new Instruction(Mod));
+    public static TheoryData<OpCodes> MinIntegerDivisionCases() => [Div, Mod];
 
-    [Fact]
-    public void Run_DivisionByMinusOne_ThrowsOverflowException()
+    [Theory]
+    [MemberData(nameof(MinIntegerDivisionCases))]
+    public void Run_MinIntegerDividedByMinusOne_ThrowsOverflowException(OpCodes op)
     {
         Assert.Throws<OverflowException>(() =>
             RunStack(
                 "",
                 new Instruction(Push, int.MinValue),
                 new Instruction(Push, -1),
-                new Instruction(OpCodes.Div)));
-    }
-
-    [Fact]
-    public void Run_ModuloByMinusOne_ThrowsOverflowException()
-    {
-        Assert.Throws<OverflowException>(() =>
-            RunStack(
-                "",
-                new Instruction(Push, int.MinValue),
-                new Instruction(Push, -1),
-                new Instruction(OpCodes.Mod)));
+                new Instruction(op)));
     }
 
     [Fact]
@@ -360,7 +339,14 @@ public class VmTests
 
     [Theory]
     [MemberData(nameof(MinMaxArbitraryCases))]
-    public void Run_MinOrMaxArbitrary_PushesSelectedValue(OpCodes op, int a, int b, int c, int d, int count, int expected)
+    public void Run_MinOrMaxArbitrary_PushesSelectedValue(
+        OpCodes op,
+        int a,
+        int b,
+        int c,
+        int d,
+        int count,
+        int expected)
     {
         IReadOnlyList<Value> stack = RunStack(
             "",
@@ -426,8 +412,7 @@ public class VmTests
 
     public static TheoryData<OpCodes, Value, Value, int> MinMaxInvalidTypeOfArgsCases() => new()
     {
-        { Min, new Value(true), new Value(false), 2 },
-        { Max, new Value(true), new Value(false), 2 },
+        { Min, new Value(true), new Value(false), 2 }, { Max, new Value(true), new Value(false), 2 },
     };
 
     [Theory]
@@ -463,146 +448,81 @@ public class VmTests
     }
 
     [Fact]
-    public void Run_AbsOnBool_Throws()
-    {
-        AssertVmThrows(
-            "",
-            new Instruction(Push, true),
-            new Instruction(Abs)
-            );
-    }
-
-    [Fact]
     public void Run_AbsOfMinInteger_ThrowsOverflowException()
     {
         Assert.Throws<OverflowException>(() =>
             RunStack("", new Instruction(Push, int.MinValue), new Instruction(Abs)));
     }
 
-    [Fact]
-    public void Run_UnknownOpcode_Throws()
+    public static TheoryData<int, string> WritelnIntegerCases() => new() { { 1, "1\n" }, { -1, "-1\n" }, };
+
+    [Theory]
+    [MemberData(nameof(WritelnIntegerCases))]
+    public void Run_WritelnInteger_PrintsValueAndNewLine(int value, string expected)
     {
-        AssertVmThrows(
-            "",
-            new Instruction((OpCodes)999),
-            new Instruction(Halt));
+        Assert.Equal(expected, Run("", new Instruction(Push, value), new Instruction(Writeln)));
     }
 
-    [Fact]
-    public void Run_WriteInstruction_PrintsWithoutNewLine()
+    public static TheoryData<OpCodes, string> ConsecutiveWritesCases() => new()
     {
-        Assert.Equal("12", Run(
-            "",
-            new Instruction(Push, 1),
-            new Instruction(Write),
-            new Instruction(Push, 2),
-            new Instruction(Write)));
-    }
-
-    [Fact]
-    public void Run_WritelnInstruction_PrintsWithNewLine()
-    {
-        Assert.Equal("1\n", Run(
-            "",
-            new Instruction(Push, 1),
-            new Instruction(Writeln)));
-    }
-
-    [Fact]
-    public void Run_WritelnNegativeNumber_PrintsSignAndValue()
-    {
-        Assert.Equal("-1\n", Run(
-            "",
-            new Instruction(Push, -1),
-            new Instruction(Writeln)));
-    }
-
-    [Fact]
-    public void Run_TwoWritelnInstructions_PrintSeparateLines()
-    {
-        Assert.Equal("1\n2\n", Run(
-            "",
-            new Instruction(Push, 1),
-            new Instruction(Writeln),
-            new Instruction(Push, 2),
-            new Instruction(Writeln)));
-    }
-
-    [Fact]
-    public void Run_WriteOnEmptyStack_Throws()
-    {
-        AssertVmThrows(
-            "",
-            new Instruction(Write));
-    }
-
-    public static TheoryData<int, string> ReadBorderCases() => new()
-    {
-        { 42, "42" }, { int.MinValue, "-2147483648" }, { 1, "\n\t 1" }, { int.MaxValue, "2147483647" },
+        { Write, "12" }, { Writeln, "1\n2\n" },
     };
 
     [Theory]
-    [MemberData(nameof(ReadBorderCases))]
-    public void Run_ReadInteger_PushesValue(int exp, string act)
+    [MemberData(nameof(ConsecutiveWritesCases))]
+    public void Run_ConsecutiveWrites_UseExpectedLineBreaks(OpCodes op, string expected)
     {
-        Assert.Equal([new Value(exp)], RunStack(
-            act,
-            new Instruction(Read),
+        Assert.Equal(expected, Run(
+            "",
+            new Instruction(Push, 1),
+            new Instruction(op),
+            new Instruction(Push, 2),
+            new Instruction(op)));
+    }
+
+    public static TheoryData<OpCodes, string, int> ReadIntegerCases() => new()
+    {
+        { Read, "42", 42 },
+        { Read, "-2147483648", int.MinValue },
+        { Read, "\n\t 1", 1 },
+        { Read, "2147483647", int.MaxValue },
+        { Readln, "10", 10 },
+    };
+
+    [Theory]
+    [MemberData(nameof(ReadIntegerCases))]
+    public void Run_ReadInteger_PushesValue(OpCodes op, string input, int expected)
+    {
+        Assert.Equal([new Value(expected)], RunStack(
+            input,
+            new Instruction(op),
             new Instruction(Halt)));
     }
 
-    [Fact]
-    public void Run_ReadSignedIntegers_SkipsWhitespace()
+    public static TheoryData<string, OpCodes, OpCodes, Value, Value> ConsecutiveReadsCases() => new()
     {
-        IReadOnlyList<Value> stack = RunStack(
-            "  -7  3  ",
-            new Instruction(Read),
-            new Instruction(Read),
-            new Instruction(Halt));
-        Assert.Equal([new Value(3), new Value(-7)], stack);
-    }
+        { "  -7  3  ", Read, Read, new Value(-7), new Value(3) },
+        { "10 99\n20\n", Readln, Readln, new Value(10), new Value(20) },
+        { "10 30\r\n20\r\n", Readln, Read, new Value(10), new Value(20) },
+        { "10 30\r\n20\r\n", Read, Readln, new Value(10), new Value(30) },
+        { "1.5 99\n2.5\n", ReadlnReal, ReadlnReal, new Value(1.5F), new Value(2.5F) },
+    };
 
-    [Fact]
-    public void Run_ReadlnInstruction_SkipsRestOfLine()
+    [Theory]
+    [MemberData(nameof(ConsecutiveReadsCases))]
+    public void Run_ConsecutiveReads_PushExpectedValues(
+        string input,
+        OpCodes first,
+        OpCodes second,
+        Value firstValue,
+        Value secondValue)
     {
         IReadOnlyList<Value> stack = RunStack(
-            "10 99\n20\n",
-            new Instruction(Readln),
-            new Instruction(Readln),
+            input,
+            new Instruction(first),
+            new Instruction(second),
             new Instruction(Halt));
-        Assert.Equal([new Value(20), new Value(10)], stack);
-    }
-
-    [Fact]
-    public void Run_ReadAfterReadln_ReadsNextLine()
-    {
-        IReadOnlyList<Value> stack = RunStack(
-            "10 30\r\n20\r\n",
-            new Instruction(Readln),
-            new Instruction(Read),
-            new Instruction(Halt));
-        Assert.Equal([new Value(20), new Value(10)], stack);
-    }
-
-    [Fact]
-    public void Run_ReadlnAfterRead_ReadsCurrentLine()
-    {
-        IReadOnlyList<Value> stack = RunStack(
-            "10 30\r\n20\r\n",
-            new Instruction(Read),
-            new Instruction(Readln),
-            new Instruction(Halt));
-        Assert.Equal([new Value(30), new Value(10)], stack);
-    }
-
-    [Fact]
-    public void Run_ReadlnAtEofAfterNumber_PushesValue()
-    {
-        IReadOnlyList<Value> stack = RunStack(
-            "10",
-            new Instruction(Readln),
-            new Instruction(Halt));
-        Assert.Equal([new Value(10)], stack);
+        Assert.Equal([secondValue, firstValue], stack);
     }
 
     [Fact]
@@ -707,14 +627,16 @@ public class VmTests
         Assert.Equal([], stack);
     }
 
-    [Fact]
-    public void Run_SetValueInNotDefinedVar_Throws()
+    public static TheoryData<OpCodes> UndefinedVariableCases() => [StoreVar, LoadVar];
+
+    [Theory]
+    [MemberData(nameof(UndefinedVariableCases))]
+    public void Run_AccessUndefinedVariable_Throws(OpCodes op)
     {
         AssertVmThrows(
             "123",
             new Instruction(Read),
-            new Instruction(StoreVar, "x")
-        );
+            new Instruction(op, "x"));
     }
 
     [Fact]
@@ -728,16 +650,6 @@ public class VmTests
             new Instruction(StoreVar, "x"),
             new Instruction(LoadVar, "x"));
         Assert.Equal([new Value(123)], stack);
-    }
-
-    [Fact]
-    public void Run_LoadValueFromNotDefinedVar_Throws()
-    {
-        AssertVmThrows(
-            "123",
-            new Instruction(Read),
-            new Instruction(LoadVar, "x")
-        );
     }
 
     [Fact]
@@ -785,15 +697,6 @@ public class VmTests
     }
 
     [Fact]
-    public void Run_PopVarsWithNoParents_Throws()
-    {
-        AssertVmThrows(
-            "",
-            new Instruction(PopVars)
-        );
-    }
-
-    [Fact]
     public void Run_UseSameNamedVarsInDifferentTables_StackContainsBothValues()
     {
         IReadOnlyList<Value> stack = RunStack(
@@ -815,15 +718,6 @@ public class VmTests
             new Instruction(LoadVar, "x")
         );
         Assert.Equal([new Value(5), new Value(14)], stack);
-    }
-
-    [Fact]
-    public void Run_ReturnWithEmptyReturnStack_Throws()
-    {
-        AssertVmThrows(
-            "",
-            new Instruction(Return)
-        );
     }
 
     [Fact]
@@ -915,6 +809,13 @@ public class VmTests
     {
         { Neg, new Value(true) },
         { Not, new Value(1.0F) },
+        { Abs, new Value(true) },
+        { Trunc, new Value(-1) },
+        { Trunc, new Value(true) },
+        { Round, new Value(-1) },
+        { Round, new Value(true) },
+        { IntToReal, new Value(1.0F) },
+        { IntToReal, new Value(true) },
     };
 
     [Theory]
@@ -930,7 +831,7 @@ public class VmTests
 
     public static TheoryData<OpCodes, Value, Value> OpsWithDifferentTypesCases() => new()
     {
-        { Add,  new Value(1), new Value(1.0F) },
+        { Add, new Value(1), new Value(1.0F) },
         { Add, new Value(1.0F), new Value(true) },
         { Add, new Value(1), new Value(true) },
     };
@@ -986,68 +887,28 @@ public class VmTests
         Assert.Equal([new Value(7)], stack);
     }
 
-    [Fact]
-    public void Run_ConditionJumpIfTrue_ConditionIsFalse_PushesRequiredResult()
+    public static TheoryData<OpCodes, bool, int[]> ConditionalJumpCases() => new()
     {
-        IReadOnlyList<Value> stack = RunStack(
-            "",
-            new Instruction(Push, 5),
-            new Instruction(Push, false),
-            new Instruction(JumpIfTrue, 5),
-            new Instruction(Push, 3),
-            new Instruction(Halt),
-            new Instruction(Push, 2),
-            new Instruction(Add)
-        );
-        Assert.Equal([new Value(3), new Value(5)], stack);
-    }
+        { JumpIfTrue, false, [3, 5] },
+        { JumpIfTrue, true, [7] },
+        { JumpIfFalse, false, [7] },
+        { JumpIfFalse, true, [3, 5] },
+    };
 
-    [Fact]
-    public void Run_ConditionJumpIfTrue_ConditionIsTrue_PushesRequiredResult()
+    [Theory]
+    [MemberData(nameof(ConditionalJumpCases))]
+    public void Run_ConditionalJump_LeavesExpectedStack(OpCodes op, bool condition, int[] expected)
     {
         IReadOnlyList<Value> stack = RunStack(
             "",
             new Instruction(Push, 5),
-            new Instruction(Push, true),
-            new Instruction(JumpIfTrue, 5),
+            new Instruction(Push, condition),
+            new Instruction(op, 5),
             new Instruction(Push, 3),
             new Instruction(Halt),
             new Instruction(Push, 2),
-            new Instruction(Add)
-        );
-        Assert.Equal([new Value(7)], stack);
-    }
-
-    [Fact]
-    public void Run_ConditionJumpIfFalse_ConditionIsFalse_PushesRequiredResult()
-    {
-        IReadOnlyList<Value> stack = RunStack(
-            "",
-            new Instruction(Push, 5),
-            new Instruction(Push, false),
-            new Instruction(JumpIfFalse, 5),
-            new Instruction(Push, 3),
-            new Instruction(Halt),
-            new Instruction(Push, 2),
-            new Instruction(Add)
-        );
-        Assert.Equal([new Value(7)], stack);
-    }
-
-    [Fact]
-    public void Run_ConditionJumpIfFalse_ConditionIsTrue_PushesRequiredResult()
-    {
-        IReadOnlyList<Value> stack = RunStack(
-            "",
-            new Instruction(Push, 5),
-            new Instruction(Push, true),
-            new Instruction(JumpIfFalse, 5),
-            new Instruction(Push, 3),
-            new Instruction(Halt),
-            new Instruction(Push, 2),
-            new Instruction(Add)
-        );
-        Assert.Equal([new Value(3), new Value(5)], stack);
+            new Instruction(Add));
+        Assert.Equal(expected, stack.Select(value => value.AsInt()));
     }
 
     public static TheoryData<Value, Value> TruncValidCases() => new()
@@ -1075,23 +936,6 @@ public class VmTests
         Assert.Equal([expected], stack);
     }
 
-    public static TheoryData<Value> TruncInvalidTypeCases() =>
-    [
-        new(-1),
-        new(true)
-    ];
-
-    [Theory]
-    [MemberData(nameof(TruncInvalidTypeCases))]
-    public void Run_TruncWithInvalidType_Throws(Value a)
-    {
-        AssertVmThrows(
-            "",
-            new Instruction(Push, a),
-            new Instruction(Trunc)
-        );
-    }
-
     public static TheoryData<Value, Value> RoundValidCases() => new()
     {
         { new Value(-1.75F), new Value(-2) },
@@ -1115,23 +959,6 @@ public class VmTests
         Assert.Equal([expected], stack);
     }
 
-    public static TheoryData<Value> RoundInvalidTypeCases() =>
-    [
-        new Value(-1),
-        new Value(true)
-    ];
-
-    [Theory]
-    [MemberData(nameof(RoundInvalidTypeCases))]
-    public void Run_RoundWithInvalidType_Throws(Value a)
-    {
-        AssertVmThrows(
-            "",
-            new Instruction(Push, a),
-            new Instruction(Round)
-        );
-    }
-
     public static TheoryData<Value, Value> CastIntToRealCases() => new()
     {
         { new Value(-3), new Value(-3.0F) },
@@ -1153,12 +980,6 @@ public class VmTests
         Assert.Equal([expected], stack);
     }
 
-    public static TheoryData<Value> IntToRealInvalidTypeCases() =>
-    [
-        new(1.0F),
-        new(true)
-    ];
-
     public static TheoryData<OpCodes, Value> RealConversionToIntOverflowCases() => new()
     {
         { Trunc, new Value(3e9F) },
@@ -1176,14 +997,6 @@ public class VmTests
             new Instruction(Push, a),
             new Instruction(op));
     }
-
-    [Theory]
-    [MemberData(nameof(IntToRealInvalidTypeCases))]
-    public void Run_IntToRealWithInvalidType_Throws(Value a)
-        => AssertVmThrows(
-            "",
-            new Instruction(Push, a),
-            new Instruction(IntToReal));
 
     public static TheoryData<string, string> ReadRealValueCases() => new()
     {
@@ -1207,7 +1020,7 @@ public class VmTests
             input,
             new Instruction(ReadReal),
             new Instruction(Write)
-            );
+        );
         Assert.Equal(expected, output);
     }
 
@@ -1232,18 +1045,7 @@ public class VmTests
         AssertVmThrows(
             input,
             new Instruction(ReadReal)
-            );
-    }
-
-    [Fact]
-    public void Run_ReadlnReal_SkipsRestOfLine()
-    {
-        IReadOnlyList<Value> stack = RunStack(
-            "1.5 99\n2.5\n",
-            new Instruction(ReadlnReal),
-            new Instruction(ReadlnReal),
-            new Instruction(Halt));
-        Assert.Equal([new Value(2.5F), new Value(1.5F)], stack);
+        );
     }
 
     private static VirtualMachine Vm(string input, TextWriter output, params Instruction[] prog)

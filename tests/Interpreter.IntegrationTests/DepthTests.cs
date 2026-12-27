@@ -4,44 +4,30 @@ public class DepthTests
 {
     private const int Depth = 100_000;
 
-    [Fact]
-    public void Run_DeepParentheses_ReportsError()
+    public static TheoryData<string, string> DeepExpressionCases() => new()
     {
-        string expression = new string('(', Depth) + "1" + new string(')', Depth);
+        { "(", ")" }, { "-", "" }, { "1 + ", "" }, { "abs(", ")" },
+    };
+
+    [Theory]
+    [MemberData(nameof(DeepExpressionCases))]
+    public void Run_DeepExpression_ReportsError(string prefix, string suffix)
+    {
+        string expression = Repeat(prefix) + "1" + Repeat(suffix);
         AssertNestingError($"write({expression})");
     }
 
-    [Fact]
-    public void Run_DeepUnaryMinus_ReportsError()
-    {
-        string expression = new string('-', Depth) + "1";
-        AssertNestingError($"write({expression})");
-    }
+    public static TheoryData<string> DeepStatementCases() =>
+    [
+        "if 1 = 1 then ",
+        "while 1 = 2 do ",
+    ];
 
-    [Fact]
-    public void Run_LongAdditionChain_ReportsError()
+    [Theory]
+    [MemberData(nameof(DeepStatementCases))]
+    public void Run_DeepStatement_ReportsError(string prefix)
     {
-        string expression = Repeat("1 + ") + "1";
-        AssertNestingError($"write({expression})");
-    }
-
-    [Fact]
-    public void Run_DeepFunctionCalls_ReportsError()
-    {
-        string expression = Repeat("abs(") + "1" + new string(')', Depth);
-        AssertNestingError($"write({expression})");
-    }
-
-    [Fact]
-    public void Run_DeepIfStatements_ReportsError()
-    {
-        AssertNestingError(Repeat("if 1 = 1 then ") + "write(1)");
-    }
-
-    [Fact]
-    public void Run_DeepWhileStatements_ReportsError()
-    {
-        AssertNestingError(Repeat("while 1 = 2 do ") + "write(1)");
+        AssertNestingError(Repeat(prefix) + "write(1)");
     }
 
     [Fact]
@@ -63,7 +49,8 @@ public class DepthTests
         Assert.Equal("1", output.ToString());
     }
 
-    private static string Repeat(string text) => string.Concat(Enumerable.Repeat(text, Depth));
+    private static string Repeat(string text) =>
+        text.Length == 0 ? "" : string.Concat(Enumerable.Repeat(text, Depth));
 
     private static string Countdown(int count) => $"""
                                                    program Test;
