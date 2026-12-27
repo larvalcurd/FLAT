@@ -33,6 +33,8 @@ public class InputReader(TextReader input)
         return value;
     }
 
+    private static bool IsWhitespace(int ch) => ch is ' ' or '\t' or '\n' or '\r' or '\f';
+
     private Value ReadIntCore(out bool isLineEnd)
     {
         int ch = GetFirstNotWhiteSpaceSymbol();
@@ -68,7 +70,7 @@ public class InputReader(TextReader input)
             ch = input.Read();
         }
 
-        if (ch != -1 && !char.IsWhiteSpace((char)ch))
+        if (ch != -1 && !IsWhitespace(ch))
         {
             throw new VmException($"Invalid integer input: unexpected character '{(char)ch}'");
         }
@@ -124,7 +126,7 @@ public class InputReader(TextReader input)
             ch = input.Read();
         }
 
-        if (ch != -1 && !char.IsWhiteSpace((char)ch))
+        if (ch != -1 && !IsWhitespace(ch))
         {
             throw new VmException($"Invalid real input: unexpected character '{(char)ch}'");
         }
@@ -156,7 +158,7 @@ public class InputReader(TextReader input)
                 throw new VmException("Unexpected end of stream");
             }
         }
-        while (char.IsWhiteSpace((char)ch));
+        while (IsWhitespace(ch));
 
         return ch;
     }
