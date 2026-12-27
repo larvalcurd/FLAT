@@ -547,7 +547,7 @@ public class LexerTests
     }
 
     [Fact]
-    public void Message_ContainsPosition()
+    public void LexerException_WithPosition_IncludesPositionInMessage()
     {
         LexerException ex = new("error", new SourcePosition(3, 7));
 

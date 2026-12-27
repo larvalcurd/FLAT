@@ -9,7 +9,7 @@ namespace Ast.Tests;
 public class AstNodeTests
 {
     [Fact]
-    public void VisitorWalksProgramInOrder()
+    public void Accept_Program_VisitsNodesInOrder()
     {
         SourcePosition position = new(1, 1);
 
@@ -53,7 +53,7 @@ public class AstNodeTests
     }
 
     [Fact]
-    public void ChangingInputListsDoesNotChangeTheTree()
+    public void Constructor_InputListsChanged_PreservesTree()
     {
         SourcePosition position = new(1, 1);
 

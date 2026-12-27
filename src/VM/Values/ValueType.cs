@@ -1,4 +1,4 @@
-﻿namespace VM;
+﻿namespace VM.Values;
 
 public enum ValueType
 {

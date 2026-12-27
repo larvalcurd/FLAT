@@ -1,5 +1,7 @@
 ﻿using VM.Values;
 
+using ValueType = VM.Values.ValueType;
+
 namespace VM;
 
 /// <summary>

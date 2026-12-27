@@ -28,6 +28,7 @@ public class ResolveNamesPass(SymbolsTable symbolsTable) : AbstractPass
     public override void Visit(VariableDeclaration node)
     {
         symbolsTable.Declare(node.Name, node);
+        base.Visit(node);
     }
 
     public override void Visit(VariableAccessExpression node)
@@ -55,11 +56,7 @@ public class ResolveNamesPass(SymbolsTable symbolsTable) : AbstractPass
 
     public override void Visit(CallStatement node)
     {
-        foreach (Expression argument in node.Call.Arguments)
-        {
-            argument.Accept(this);
-        }
-
+        base.Visit(node.Call);
         ResolveCall(node.Call, "procedure");
     }
 

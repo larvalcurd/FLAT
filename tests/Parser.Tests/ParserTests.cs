@@ -12,7 +12,7 @@ namespace Parser.Tests;
 public class ParserTests
 {
     [Fact]
-    public void ParseProgram_KeepsNameAndEmptyBody()
+    public void ParseProgram_EmptyProgram_PreservesNameAndBody()
     {
         ProgramNode program = new Parsing.Parser("program Demo; begin end.").ParseProgram();
 
@@ -21,7 +21,7 @@ public class ParserTests
     }
 
     [Fact]
-    public void ParseProgram_MultiplicationBindsBeforeAddition()
+    public void ParseProgram_AdditionAndMultiplication_BindsMultiplicationFirst()
     {
         BinaryOperationExpression sum = Assert.IsType<BinaryOperationExpression>(ParsePrintedExpression("2 + 1 * 3"));
         BinaryOperationExpression product = Assert.IsType<BinaryOperationExpression>(sum.Right);
@@ -34,7 +34,7 @@ public class ParserTests
     }
 
     [Fact]
-    public void ParseProgram_SubtractionGroupsFromTheLeft()
+    public void ParseProgram_ChainedSubtraction_GroupsFromLeft()
     {
         BinaryOperationExpression last = Assert.IsType<BinaryOperationExpression>(ParsePrintedExpression("10 - 3 - 2"));
         BinaryOperationExpression first = Assert.IsType<BinaryOperationExpression>(last.Left);
@@ -45,7 +45,7 @@ public class ParserTests
     }
 
     [Fact]
-    public void ParseProgram_KeepsNestedCallsAndTheirPositions()
+    public void ParseProgram_NestedCalls_PreservesCallPositions()
     {
         FunctionCallExpression max =
             Assert.IsType<FunctionCallExpression>(ParsePrintedExpression("max(read(), abs(-3))"));
@@ -71,7 +71,7 @@ public class ParserTests
     }
 
     [Fact]
-    public void ParseProgram_KeepsFunctionParametersAndReturnExpression()
+    public void ParseProgram_FunctionDeclaration_PreservesParametersAndReturnExpression()
     {
         Parsing.Parser parser = new("""
                                     program IntAdd;
@@ -95,7 +95,7 @@ public class ParserTests
     }
 
     [Fact]
-    public void ParseProgram_KeepsProcedureCallAndBareReturn()
+    public void ParseProgram_Procedure_PreservesCallAndBareReturn()
     {
         Parsing.Parser parser = new("""
                                     program RetFinish;
@@ -120,7 +120,7 @@ public class ParserTests
     }
 
     [Fact]
-    public void ParseProgram_KeepsNestedIfAndNearestElse()
+    public void ParseProgram_NestedIf_BindsElseToNearestIf()
     {
         Parsing.Parser parser = new("program Test;\nbegin if 1 = 1 then if 2 = 3 then write(1) else write(2); end.");
 
@@ -136,7 +136,7 @@ public class ParserTests
     }
 
     [Fact]
-    public void ParseProgram_KeepsLoopBoundsAndBlockBodies()
+    public void ParseProgram_NestedLoops_PreservesBoundsAndBlockBodies()
     {
         Parsing.Parser parser =
             new("program Test;\nbegin while 1 = 1 do begin for i := 2 to 4 do begin write(i); end; end; end.");
@@ -156,7 +156,7 @@ public class ParserTests
     }
 
     [Fact]
-    public void ParseProgram_KeepsBareReturnBeforeElse()
+    public void ParseProgram_ReturnBeforeElse_PreservesBareReturn()
     {
         Parsing.Parser parser =
             new("program Test; procedure p(); begin if 1 = 1 then return else return; end; begin end.");

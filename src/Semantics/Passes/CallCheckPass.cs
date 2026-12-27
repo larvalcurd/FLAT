@@ -15,10 +15,7 @@ public class CallCheckPass : AbstractPass
     public override void Visit(CallStatement node)
     {
         CheckCall(node.Call, false);
-        foreach (Expression argument in node.Call.Arguments)
-        {
-            argument.Accept(this);
-        }
+        base.Visit(node.Call);
     }
 
     public override void Visit(FunctionDeclaration node)

@@ -55,6 +55,7 @@ public abstract class AbstractPass : IAstVisitor
 
     public virtual void Visit(VariableDeclaration node)
     {
+        node.DefaultValue?.Accept(this);
     }
 
     public virtual void Visit(VariableAccessExpression node)
@@ -101,14 +102,14 @@ public abstract class AbstractPass : IAstVisitor
     public virtual void Visit(WhileLoopStatement node)
     {
         node.Condition.Accept(this);
-        node.LoopBody.Accept(this);
+        VisitLoopBody(node.LoopBody);
     }
 
     public virtual void Visit(ForLoopStatement node)
     {
         node.StartValue.Accept(this);
         node.EndValue.Accept(this);
-        node.LoopBody.Accept(this);
+        VisitLoopBody(node.LoopBody);
     }
 
     public virtual void Visit(BreakStatement node)
@@ -117,5 +118,10 @@ public abstract class AbstractPass : IAstVisitor
 
     public virtual void Visit(ContinueStatement node)
     {
+    }
+
+    protected virtual void VisitLoopBody(Statement body)
+    {
+        body.Accept(this);
     }
 }

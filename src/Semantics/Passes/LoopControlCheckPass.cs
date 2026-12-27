@@ -6,16 +6,6 @@ public sealed class LoopControlCheckPass : AbstractPass
 {
     private bool _insideLoop;
 
-    public override void Visit(WhileLoopStatement node)
-    {
-        CheckLoopBody(node.LoopBody);
-    }
-
-    public override void Visit(ForLoopStatement node)
-    {
-        CheckLoopBody(node.LoopBody);
-    }
-
     public override void Visit(BreakStatement node)
     {
         RequireLoop(node, "break");
@@ -26,13 +16,13 @@ public sealed class LoopControlCheckPass : AbstractPass
         RequireLoop(node, "continue");
     }
 
-    private void CheckLoopBody(Statement body)
+    protected override void VisitLoopBody(Statement body)
     {
         bool previous = _insideLoop;
         _insideLoop = true;
         try
         {
-            body.Accept(this);
+            base.VisitLoopBody(body);
         }
         finally
         {
