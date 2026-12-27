@@ -1,8 +1,8 @@
 ﻿using VM.Values;
 
-namespace VM.Tests;
-
 using static VM.OpCodes;
+
+namespace VM.Tests;
 
 public class VmTests
 {

@@ -488,10 +488,13 @@ public class LexerTests
     {
         Lexer lexer = CreateLexer("a b @ c");
 
-        Assert.Equal("a", lexer.NextToken().Value);
-        Assert.Equal("b", lexer.NextToken().Value);
-        LexerException lexerException = Assert.Throws<LexerException>(lexer.NextToken);
-        Assert.Equal(new SourcePosition(1, 4), lexerException.Position);
+        Token first = lexer.NextToken();
+        Token second = lexer.NextToken();
+        LexerException exception = Assert.Throws<LexerException>(lexer.NextToken);
+
+        Assert.Equal("a", first.Value);
+        Assert.Equal("b", second.Value);
+        Assert.Equal(new SourcePosition(1, 4), exception.Position);
     }
 
     [Fact]
@@ -500,8 +503,11 @@ public class LexerTests
         Lexer lexer = CreateLexer("a");
         lexer.NextToken();
 
-        Assert.Equal(TokenType.Eof, lexer.NextToken().Type);
-        Assert.Equal(TokenType.Eof, lexer.NextToken().Type);
+        Token first = lexer.NextToken();
+        Token second = lexer.NextToken();
+
+        Assert.Equal(TokenType.Eof, first.Type);
+        Assert.Equal(TokenType.Eof, second.Type);
     }
 
     [Fact]

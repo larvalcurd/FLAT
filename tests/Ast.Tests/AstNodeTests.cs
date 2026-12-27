@@ -80,8 +80,20 @@ public class AstNodeTests
 
         Assert.Same(two, Assert.Single(abs.Arguments));
         Assert.Same(write, Assert.Single(block.Statements));
-        Assert.Throws<NotSupportedException>(() => ((IList<Expression>)abs.Arguments).Clear());
-        Assert.Throws<NotSupportedException>(() => ((IList<Statement>)block.Statements).Clear());
+    }
+
+    [Fact]
+    public void Clear_ReadOnlyNodeCollections_ThrowsNotSupportedException()
+    {
+        SourcePosition position = new(1, 1);
+        FunctionCallExpression abs = new("abs", [new LiteralExpression(2, position)], position);
+        BlockStatement block = new([new WriteStatement(abs, true, position)], position);
+
+        Exception? argumentsError = Record.Exception(() => ((IList<Expression>)abs.Arguments).Clear());
+        Exception? statementsError = Record.Exception(() => ((IList<Statement>)block.Statements).Clear());
+
+        Assert.IsType<NotSupportedException>(argumentsError);
+        Assert.IsType<NotSupportedException>(statementsError);
     }
 
     private class RecordingVisitor : IAstVisitor

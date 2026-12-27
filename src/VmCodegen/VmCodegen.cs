@@ -319,7 +319,7 @@ public class VmCodegen : IAstVisitor
 
     private void PushDefaultValue(DataType type)
     {
-        switch(type)
+        switch (type)
         {
             case DataType.Integer:
                 {
